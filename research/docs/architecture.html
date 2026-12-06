@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAMSim Module Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a vertical stack of four layers, read top-down, with the
+   contract between each pair called out on the right of the join. */
+:root{
+  --bg:#F4F6F8; --panel:#FFFFFF; --ink:#131A22; --dim:#5A6775; --faint:#8A95A2;
+  --line:#D8DFE6; --accent:#0E7C86; --accent-soft:#D6EEF0;
+  --warn:#B4610E; --warn-soft:#FBEBDA; --good:#2E6F43; --crit:#B23A3A;
+  --display:'Archivo',ui-sans-serif,system-ui,sans-serif;
+  --body:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1117; --panel:#151C25; --ink:#E4EAF0; --dim:#9AA7B4; --faint:#6B7784;
+    --line:#26303B; --accent:#3FC1B0; --accent-soft:#12302F;
+    --warn:#F0A857; --warn-soft:#30250F; --good:#6FBF8A; --crit:#EF6D6D;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1117; --panel:#151C25; --ink:#E4EAF0; --dim:#9AA7B4; --faint:#6B7784;
+  --line:#26303B; --accent:#3FC1B0; --accent-soft:#12302F;
+  --warn:#F0A857; --warn-soft:#30250F; --good:#6FBF8A; --crit:#EF6D6D;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--body);
+  font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1080px; margin:0 auto; padding:40px 16px 72px}
+h1,h2,h3{font-family:var(--display); text-wrap:balance; margin:0}
+h1{font-size:clamp(28px,4.4vw,42px); font-weight:700; letter-spacing:-.02em; line-height:1.1}
+h2{font-size:clamp(19px,2.4vw,24px); font-weight:600; letter-spacing:-.01em}
+h3{font-size:15px; font-weight:600; letter-spacing:.01em}
+p{margin:0}
+.lede{font-size:clamp(15px,1.7vw,17.5px); color:var(--dim); max-width:65ch}
+.eyebrow{
+  font-family:var(--mono); font-size:11px; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--accent);
+}
+code,.m{font-family:var(--mono); font-size:.88em}
+code{background:var(--accent-soft); color:var(--ink); padding:1px 5px; border-radius:3px}
+header{display:flex; flex-direction:column; gap:14px; margin-bottom:12px}
+section{margin-top:52px; display:flex; flex-direction:column; gap:18px}
+.sechead{display:flex; flex-direction:column; gap:7px}
+
+/* ---- the layer stack ---- */
+.stack{display:flex; flex-direction:column; gap:0}
+.layer{
+  display:grid; grid-template-columns:150px 1fr; gap:20px;
+  background:var(--panel); border:1px solid var(--line);
+  border-radius:10px; padding:17px 19px; position:relative;
+  transition:border-color .25s, box-shadow .25s;
+}
+.layer.lit{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft)}
+.layer .tag{display:flex; flex-direction:column; gap:5px}
+.layer .num{
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.12em;
+  color:var(--faint); text-transform:uppercase;
+}
+.layer .body{display:flex; flex-direction:column; gap:10px; min-width:0}
+.layer p{color:var(--dim); font-size:13.5px}
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip{
+  font-family:var(--mono); font-size:11px; padding:2.5px 7px; border-radius:4px;
+  background:var(--bg); border:1px solid var(--line); color:var(--dim);
+  white-space:nowrap;
+}
+.chip.k{border-color:var(--accent); color:var(--accent)}
+.join{
+  display:grid; grid-template-columns:150px 1fr; gap:20px;
+  padding:9px 19px; align-items:center;
+}
+.join .rail{display:flex; justify-content:center}
+.join .rail span{
+  width:2px; height:26px; background:var(--line); display:block; position:relative;
+}
+.join .rail span::after{
+  content:''; position:absolute; left:-3px; width:8px; height:8px; border-radius:50%;
+  background:var(--accent); top:var(--pulse,-10px); opacity:var(--pulseo,0);
+}
+.contract{
+  font-family:var(--mono); font-size:11.5px; color:var(--faint);
+}
+.contract b{color:var(--dim); font-weight:500}
+
+/* ---- panels & grids ---- */
+.grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px}
+.grid3{display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:14px}
+.card{
+  background:var(--panel); border:1px solid var(--line); border-radius:10px;
+  padding:17px 19px; display:flex; flex-direction:column; gap:9px;
+}
+.card p{font-size:13.5px; color:var(--dim)}
+.card h3{display:flex; align-items:center; gap:8px}
+.stripe{width:3px; align-self:stretch; border-radius:2px; background:var(--accent)}
+.card.ok{border-left:3px solid var(--good)}
+.card.work{border-left:3px solid var(--warn)}
+.card.later{border-left:3px solid var(--faint)}
+.pill{
+  font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase;
+  padding:2px 7px; border-radius:20px; border:1px solid currentColor;
+}
+.pill.ok{color:var(--good)} .pill.work{color:var(--warn)} .pill.later{color:var(--faint)}
+
+/* ---- canvas figures ---- */
+figure{margin:0; display:flex; flex-direction:column; gap:9px}
+.cvwrap{
+  background:var(--panel); border:1px solid var(--line); border-radius:10px;
+  padding:10px; overflow:hidden;
+}
+canvas{display:block; width:100%; height:auto}
+figcaption{font-size:12.5px; color:var(--faint); max-width:68ch}
+.readout{
+  display:flex; flex-wrap:wrap; gap:16px; font-family:var(--mono); font-size:12px;
+  color:var(--dim); padding:0 2px;
+}
+.readout b{color:var(--ink); font-weight:500; font-variant-numeric:tabular-nums}
+.readout .crit{color:var(--crit)}
+
+/* ---- table ---- */
+.tablewrap{overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:var(--panel)}
+table{border-collapse:collapse; width:100%; font-size:13px; min-width:520px}
+th,td{text-align:left; padding:9px 14px; border-bottom:1px solid var(--line)}
+th{font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); font-weight:500}
+tr:last-child td{border-bottom:none}
+td.n{font-family:var(--mono); font-variant-numeric:tabular-nums; color:var(--dim)}
+.dep{font-family:var(--mono); font-size:12px; color:var(--dim); white-space:pre; line-height:1.75}
+.dep b{color:var(--accent); font-weight:500}
+.note{
+  border-left:3px solid var(--warn); background:var(--warn-soft);
+  padding:13px 17px; border-radius:0 8px 8px 0; font-size:13.5px; color:var(--ink);
+}
+.note b{font-weight:600}
+footer{margin-top:56px; padding-top:20px; border-top:1px solid var(--line);
+  font-size:12.5px; color:var(--faint)}
+@media (max-width:620px){
+  .layer,.join{grid-template-columns:1fr; gap:11px}
+  .join .rail{justify-content:flex-start; padding-left:4px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">NASA ULI Task 4B &middot; proposed package structure</span>
+  <h1>Four modules, one simulation</h1>
+  <p class="lede">Split RAMSim the way NASA's GUAM splits its simulation &mdash; a vehicle
+  that can be swapped, tested and released on its own, with the traffic and
+  deconfliction layers stacked above it &mdash; but keep every line in Python, and
+  leave a clean seam for a C++ or Julia core later.</p>
+</header>
+
+<section>
+  <div class="sechead">
+    <span class="eyebrow">The stack</span>
+    <h2>Each layer sees only the one below it</h2>
+    <p class="lede">The pulse follows one simulation step at <code>dt = 4 s</code>, in the
+    order <code>NetworkSim.step()</code> actually calls them.</p>
+  </div>
+
+  <div class="stack" id="stack">
+    <div class="layer" data-i="0">
+      <div class="tag"><span class="num">Layer 4</span><h3>Strategic</h3></div>
+      <div class="body">
+        <p>Decides whether a flight is released, and when. Plans over the filed
+        schedule before anything flies, then meters against live demand.</p>
+        <div class="chips">
+          <span class="chip k">clear(flight, t) &rarr; bool</span>
+          <span class="chip k">register(flight, t)</span>
+          <span class="chip">RationBySchedule</span>
+          <span class="chip">FATOSlotScheduler</span>
+          <span class="chip">VertiportCapacityAware</span>
+        </div>
+      </div>
+    </div>
+    <div class="join"><div class="rail"><span data-p="0"></span></div>
+      <div class="contract"><b>exposes</b> &nbsp;slot comb, CTD, RTA &nbsp;&middot;&nbsp; <b>needs</b> &nbsp;vertiport capacity, stack depth</div></div>
+
+    <div class="layer" data-i="1">
+      <div class="tag"><span class="num">Layer 3</span><h3>Flow</h3></div>
+      <div class="body">
+        <p>Absorbs arrival delay en route instead of in the hold, by commanding
+        airspeed between cruise and the min-power speed, where slowing is free.</p>
+        <div class="chips">
+          <span class="chip k">advise() &rarr; flow_v, appr_rta</span>
+          <span class="chip">ArrivalFlowControl</span>
+          <span class="chip">merge sequencing</span>
+        </div>
+      </div>
+    </div>
+    <div class="join"><div class="rail"><span data-p="1"></span></div>
+      <div class="contract"><b>exposes</b> &nbsp;commanded airspeed, approach clearance &nbsp;&middot;&nbsp; <b>needs</b> &nbsp;ETA, wind triangle, power curve</div></div>
+
+    <div class="layer" data-i="2">
+      <div class="tag"><span class="num">Layer 2</span><h3>Tactical</h3></div>
+      <div class="body">
+        <p>Resolves pairs seconds out. Reads the geometry the traffic module
+        computes and returns a manoeuvre; it never touches vertiports or schedules.</p>
+        <div class="chips">
+          <span class="chip k">command(own, intr, t_cpa, d_cpa)</span>
+          <span class="chip k">give_way(a, b, t)</span>
+          <span class="chip">RightOfWayMVP</span>
+          <span class="chip">BlueSkyMVP</span>
+        </div>
+      </div>
+    </div>
+    <div class="join"><div class="rail"><span data-p="2"></span></div>
+      <div class="contract"><b>exposes</b> &nbsp;lateral offset, &Delta;v, &Delta;heading &nbsp;&middot;&nbsp; <b>needs</b> &nbsp;t<sub>cpa</sub>, d<sub>cpa</sub>, encounter class</div></div>
+
+    <div class="layer" data-i="3">
+      <div class="tag"><span class="num">Layer 1</span><h3>Traffic</h3></div>
+      <div class="body">
+        <p>The piece that does not exist yet as a module. Pure geometry over a
+        set of states: pairwise closest approach, vertical closure, separation
+        bookkeeping. No vertiports, no battery, no policy.</p>
+        <div class="chips">
+          <span class="chip k">detect(states) &rarr; [(i, j, t_cpa, d_cpa)]</span>
+          <span class="chip k">classify(a, b)</span>
+          <span class="chip">min-separation log</span>
+          <span class="chip">intrusion record</span>
+        </div>
+      </div>
+    </div>
+    <div class="join"><div class="rail"><span data-p="3"></span></div>
+      <div class="contract"><b>exposes</b> &nbsp;relative geometry only &nbsp;&middot;&nbsp; <b>needs</b> &nbsp;position, ground velocity, altitude, vertical rate</div></div>
+
+    <div class="layer" data-i="4">
+      <div class="tag"><span class="num">Layer 0</span><h3>Vehicle</h3></div>
+      <div class="body">
+        <p>Airframe, dynamics, power and battery. Already standalone: nothing in
+        it imports the network simulator. This is the part worth releasing.</p>
+        <div class="chips">
+          <span class="chip k">evaluate(alt, v, &gamma;, &phi;, roc, soc)</span>
+          <span class="chip k">fly(distance, hold_s)</span>
+          <span class="chip k">PowerTable.cruise / loiter / climb</span>
+          <span class="chip">reserve_soc()</span>
+          <span class="chip">bank_step, turn_rate</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead">
+    <span class="eyebrow">Layer 1, illustrated</span>
+    <h2>What the traffic module hands upward</h2>
+    <p class="lede">Two aircraft, one protected volume. Everything the deconfliction
+    layers need is in this picture and none of it mentions a vertiport, a battery
+    or a schedule &mdash; which is exactly why it separates cleanly.</p>
+  </div>
+  <figure>
+    <div class="cvwrap"><canvas id="cpa" width="1000" height="380"></canvas></div>
+    <div class="readout">
+      <span>t<sub>cpa</sub> <b id="r-tcpa">&mdash;</b></span>
+      <span>d<sub>cpa</sub> <b id="r-dcpa">&mdash;</b></span>
+      <span>separation now <b id="r-now">&mdash;</b></span>
+      <span>vertical <b id="r-dz">&mdash;</b></span>
+      <span>geometry <b id="r-geom">&mdash;</b></span>
+      <span id="r-state"></span>
+    </div>
+    <figcaption>Lateral minimum 600 m, vertical minimum 137 m. The dashed line is each
+    aircraft's projection to closest approach; the ring is the protected volume of the
+    one on the left. Vertical closure is projected too &mdash; testing it on the
+    separation as it stands is the bug that let a climbing departure fly into a
+    descending arrival unflagged.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sechead">
+    <span class="eyebrow">Where the code already is</span>
+    <h2>The dependency graph is already acyclic</h2>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3><span class="stripe"></span>Today</h3>
+      <div class="dep"><b>evtol_config</b> &rarr; evtol_dynamics_v2 &rarr; evtol_maneuver
+                 &rarr; build_models
+vertiport, wind &rarr; <b>deconfliction</b>
+                 &rarr; <b>network_sim</b>
+                 &rarr; export_schedule</div>
+      <p>No cycles. <code>deconfliction</code> never imports <code>network_sim</code>;
+      it only duck-types a <code>sim</code> object at runtime. The vehicle subgraph
+      imports nothing from the network at all.</p>
+    </div>
+    <div class="card">
+      <h3><span class="stripe"></span>The one real knot</h3>
+      <p><code>network_sim.py</code> is 3,768 lines and holds the flight state, the
+      propagation, the vertiport logic, the terminal procedures, the holding
+      pattern, conflict detection and all the reporting. Everything else is
+      already the size it should be.</p>
+      <p>Splitting it is the whole job. Nothing else has to move.</p>
+    </div>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Module</th><th>Lines</th><th>Imports the network?</th><th>State</th></tr></thead>
+      <tbody>
+        <tr><td>evtol_dynamics_v2</td><td class="n">1,159</td><td>no</td><td><span class="pill ok">releasable</span></td></tr>
+        <tr><td>build_models</td><td class="n">392</td><td>no</td><td><span class="pill ok">releasable</span></td></tr>
+        <tr><td>evtol_maneuver</td><td class="n">253</td><td>no</td><td><span class="pill ok">releasable</span></td></tr>
+        <tr><td>evtol_config</td><td class="n">206</td><td>no</td><td><span class="pill ok">releasable</span></td></tr>
+        <tr><td>wind</td><td class="n">157</td><td>no</td><td><span class="pill ok">releasable</span></td></tr>
+        <tr><td>deconfliction</td><td class="n">1,228</td><td>no &mdash; duck-typed</td><td><span class="pill work">needs a protocol</span></td></tr>
+        <tr><td>vertiport</td><td class="n">645</td><td>no</td><td><span class="pill work">ground resources</span></td></tr>
+        <tr><td>network_sim</td><td class="n">3,768</td><td>&mdash;</td><td><span class="pill work">split this</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sechead">
+    <span class="eyebrow">The seam to formalise</span>
+    <h2>Fifteen attributes stand between you and a clean contract</h2>
+    <p class="lede">That is the entire surface <code>deconfliction.py</code> touches on
+    the simulator. Two of them are private. Turn this list into a Protocol and the
+    layers become independently testable without moving a single function.</p>
+  </div>
+  <div class="grid3">
+    <div class="card">
+      <h3>Configuration</h3>
+      <div class="chips">
+        <span class="chip">sim.sp</span><span class="chip">sim.ops</span>
+        <span class="chip">sim.vp</span><span class="chip">sim.m</span>
+      </div>
+      <p>Separation minima, lookahead, vertiport resources, the vehicle. All read-only.</p>
+    </div>
+    <div class="card">
+      <h3>World state</h3>
+      <div class="chips">
+        <span class="chip">sim.flights</span><span class="chip">sim.nodes</span>
+        <span class="chip">sim.t</span><span class="chip">sim.wind</span>
+      </div>
+      <p>The traffic picture and the clock. A read-only view is enough; no layer writes here.</p>
+    </div>
+    <div class="card">
+      <h3>Derived</h3>
+      <div class="chips">
+        <span class="chip">sim.pt</span><span class="chip">sim.usable_j</span>
+        <span class="chip">sim.reserve</span><span class="chip">sim.ops_for</span>
+        <span class="chip k">sim._ground_speed</span><span class="chip k">sim._soc_needed</span>
+      </div>
+      <p>The two in colour are private and should become public on the vehicle or
+      traffic module, where they belong.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead">
+    <span class="eyebrow">Order of work</span>
+    <h2>Four steps, each shippable on its own</h2>
+  </div>
+  <div class="grid2">
+    <div class="card ok">
+      <h3>1 &nbsp;Carve out <span class="m">ramsim.vehicle</span> <span class="pill ok">mostly done</span></h3>
+      <p>Move the four vehicle files behind one package with its own tests,
+      README and citation. It already has no inbound dependencies, so this is
+      packaging rather than refactoring &mdash; and it is the piece another group
+      can adopt without taking the rest.</p>
+    </div>
+    <div class="card work">
+      <h3>2 &nbsp;Extract <span class="m">ramsim.traffic</span> <span class="pill work">small</span></h3>
+      <p>Lift <code>detect()</code> out of the simulator. It touches nine things:
+      three separation constants, the wind-aware ground speed, the encounter
+      classifier and the two bookkeeping sets. Give it arrays in and pairs out,
+      and it becomes testable against hand-built geometries.</p>
+    </div>
+    <div class="card work">
+      <h3>3 &nbsp;Write the <span class="m">SimView</span> protocol <span class="pill work">small</span></h3>
+      <p>Type the fifteen attributes above. Then a deconfliction layer can be
+      exercised against a stub world with three aircraft and no vertiports, which
+      is how these algorithms should have been tested all along.</p>
+    </div>
+    <div class="card later">
+      <h3>4 &nbsp;Thin the simulator <span class="pill later">ongoing</span></h3>
+      <p>What is left of <code>network_sim</code> is the integrator and the
+      vertiport state machine. Split those two and nothing in the package is over
+      a thousand lines.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead">
+    <span class="eyebrow">Later, if it is needed</span>
+    <h2>Where a faster core would go</h2>
+    <p class="lede">Only one layer is hot. Profile before porting anything.</p>
+  </div>
+  <figure>
+    <div class="cvwrap"><canvas id="cost" width="1000" height="230"></canvas></div>
+    <figcaption>Pairwise detection is O(n&sup2;) in airborne aircraft and runs every
+    4 s of simulated time; at 200 aircraft that is 19,900 pairs a step. The vehicle
+    model is table lookups, and the deconfliction layers touch only the handful of
+    pairs detection returns. A C++ or Julia core buys you the dark band and nothing
+    else &mdash; which is the argument for making traffic a module with an array
+    interface first, because that is precisely the shape that ports.</figcaption>
+  </figure>
+  <div class="note">
+    <b>Keep GUAM as a source, not a dependency.</b> It is MATLAB/Simulink only, one
+    vehicle per run, with no battery or power model &mdash; so it cannot sit inside a
+    Python network simulator carrying hundreds of aircraft at 480&times; real time.
+    Its CFD-identified polynomial aero-propulsive database and its <span class="m">fmincon</span>
+    trim tables are the valuable part: export them once, refit
+    <span class="m">ramsim.vehicle</span> against them, and cite them. You get the
+    provenance without the runtime.
+  </div>
+</section>
+
+<footer>
+  Line counts and the dependency graph read from the working tree at commit
+  <span class="m">f52221e</span>. Module names, call signatures and separation minima
+  are the ones in the code, not illustrations.
+</footer>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var reduce = window.matchMedia &&
+               window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tok(n){
+    return getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  }
+
+  /* ---------- the pulse down the layer stack ---------- */
+  var rails = [].slice.call(document.querySelectorAll('.join .rail span'));
+  var layers = [].slice.call(document.querySelectorAll('.layer'));
+  var step = 0, phase = 0;
+  function tick(){
+    phase += 0.016;
+    if (phase >= 1){ phase = 0; step = (step + 1) % (rails.length + 1); }
+    layers.forEach(function(l, i){ l.classList.toggle('lit', i === step); });
+    rails.forEach(function(r, i){
+      if (i === step){
+        r.style.setProperty('--pulse', (phase * 26 - 4) + 'px');
+        r.style.setProperty('--pulseo', String(Math.sin(phase * Math.PI)));
+      } else {
+        r.style.setProperty('--pulseo', '0');
+      }
+    });
+    requestAnimationFrame(tick);
+  }
+  if (!reduce) { requestAnimationFrame(tick); }
+  else { layers[4].classList.add('lit'); }
+
+  /* ---------- closest point of approach ---------- */
+  var cv = document.getElementById('cpa'), cx = cv.getContext('2d');
+  var SEP = 600, SEPZ = 137;              // metres, the model's own minima
+  var MPP = 7.2;                          // metres per canvas pixel
+  var T = 0;
+  function acState(t){
+    // two tracks that cross; A holds course, B is the faster crossing traffic
+    var a = { x: 120 + t * 46, y: 300 - t * 12, z: 450, vx: 46, vy: -12, vz: 0 };
+    var b = { x: 880 - t * 38, y: 70 + t * 30, z: 300 + t * 9,
+              vx: -38, vy: 30, vz: 9 };
+    return [a, b];
+  }
+  function cpaOf(a, b){
+    var dx = b.x - a.x, dy = b.y - a.y, dvx = b.vx - a.vx, dvy = b.vy - a.vy;
+    var vv = dvx * dvx + dvy * dvy;
+    var tc = vv > 1e-9 ? -(dx * dvx + dy * dvy) / vv : 0;
+    tc = Math.max(0, Math.min(tc, 50));
+    var px = dx + dvx * tc, py = dy + dvy * tc;
+    return { t: tc, d: Math.hypot(px, py), now: Math.hypot(dx, dy),
+             dz: Math.abs((b.z + b.vz * tc) - (a.z + a.vz * tc)) };
+  }
+  function plane(g, p, ang, col, label){
+    g.save(); g.translate(p.x, p.y); g.rotate(ang);
+    g.fillStyle = col; g.beginPath();
+    g.moveTo(11, 0); g.lineTo(-7, 6.5); g.lineTo(-3.5, 0); g.lineTo(-7, -6.5);
+    g.closePath(); g.fill(); g.restore();
+    g.fillStyle = col; g.font = '500 11px ' + tok('--mono').split(',')[0];
+    g.fillText(label, p.x + 13, p.y - 9);
+  }
+  function drawCpa(){
+    var w = cv.width, h = cv.height;
+    var st = acState(T), a = st[0], b = st[1], c = cpaOf(a, b);
+    var line = tok('--line'), dim = tok('--dim'), acc = tok('--accent');
+    var crit = tok('--crit'), panel = tok('--panel');
+    cx.clearRect(0, 0, w, h);
+    cx.fillStyle = panel; cx.fillRect(0, 0, w, h);
+    // faint grid, 1 km
+    cx.strokeStyle = line; cx.lineWidth = 1; cx.globalAlpha = 0.55;
+    for (var gx = 0; gx < w; gx += 1000 / MPP){
+      cx.beginPath(); cx.moveTo(gx, 0); cx.lineTo(gx, h); cx.stroke();
+    }
+    for (var gy = 0; gy < h; gy += 1000 / MPP){
+      cx.beginPath(); cx.moveTo(0, gy); cx.lineTo(w, gy); cx.stroke();
+    }
+    cx.globalAlpha = 1;
+    var breach = c.d < SEP / MPP && c.dz < SEPZ;
+    // protected volume around A
+    cx.strokeStyle = breach ? crit : acc; cx.lineWidth = 1.4;
+    cx.setLineDash([4, 4]);
+    cx.beginPath(); cx.arc(a.x, a.y, SEP / MPP, 0, 2 * Math.PI); cx.stroke();
+    cx.setLineDash([]);
+    cx.globalAlpha = 0.07; cx.fillStyle = breach ? crit : acc; cx.fill();
+    cx.globalAlpha = 1;
+    // projections to CPA
+    var ax = a.x + a.vx * c.t, ay = a.y + a.vy * c.t;
+    var bx = b.x + b.vx * c.t, by = b.y + b.vy * c.t;
+    cx.strokeStyle = dim; cx.globalAlpha = 0.5; cx.setLineDash([3, 5]);
+    cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(ax, ay);
+    cx.moveTo(b.x, b.y); cx.lineTo(bx, by); cx.stroke();
+    cx.setLineDash([]); cx.globalAlpha = 1;
+    // the CPA chord
+    cx.strokeStyle = breach ? crit : acc; cx.lineWidth = 2;
+    cx.beginPath(); cx.moveTo(ax, ay); cx.lineTo(bx, by); cx.stroke();
+    [[ax, ay], [bx, by]].forEach(function(p){
+      cx.fillStyle = panel; cx.strokeStyle = breach ? crit : acc; cx.lineWidth = 1.6;
+      cx.beginPath(); cx.arc(p[0], p[1], 3.4, 0, 2 * Math.PI); cx.fill(); cx.stroke();
+    });
+    cx.fillStyle = breach ? crit : acc;
+    cx.font = '500 11px ' + tok('--mono').split(',')[0];
+    cx.fillText('d_cpa ' + Math.round(c.d * MPP) + ' m',
+                (ax + bx) / 2 + 8, (ay + by) / 2 - 6);
+    plane(cx, a, Math.atan2(a.vy, a.vx), tok('--ink'), 'RAM041  450 m');
+    plane(cx, b, Math.atan2(b.vy, b.vx), tok('--ink'),
+          'RAM057  ' + Math.round(b.z) + ' m');
+    // readout
+    document.getElementById('r-tcpa').textContent = c.t.toFixed(1) + ' s';
+    document.getElementById('r-dcpa').textContent = Math.round(c.d * MPP) + ' m';
+    document.getElementById('r-now').textContent = Math.round(c.now * MPP) + ' m';
+    document.getElementById('r-dz').textContent = Math.round(c.dz) + ' m';
+    var dpsi = Math.abs(Math.atan2(b.vy, b.vx) - Math.atan2(a.vy, a.vx)) * 180 / Math.PI;
+    document.getElementById('r-geom').textContent =
+      c.dz > SEPZ ? 'vertical' : (dpsi > 135 ? 'head-on' : (dpsi < 45 ? 'same-track' : 'crossing'));
+    var s = document.getElementById('r-state');
+    s.textContent = breach ? 'conflict — both minima breached at CPA' : 'clear';
+    s.className = breach ? 'crit' : '';
+  }
+  function cpaLoop(){
+    T += 0.045; if (T > 17) T = 0;
+    drawCpa();
+    requestAnimationFrame(cpaLoop);
+  }
+  function sizeCanvas(c){
+    var r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    if (!r.width) return;
+    c.width = Math.round(r.width * d); c.height = Math.round(r.width * d * (c.dataset.ar || 0.38));
+    c.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
+  }
+  if (reduce){ T = 9; drawCpa(); } else { requestAnimationFrame(cpaLoop); }
+
+  /* ---------- where the time goes ---------- */
+  var cc = document.getElementById('cost'), g2 = cc.getContext('2d');
+  function drawCost(){
+    var w = cc.width, h = cc.height, pad = 54;
+    var rows = [
+      { k: 'Traffic — pairwise detection', v: 0.62, hot: true,
+        n: 'O(n²) · 19,900 pairs at 200 aircraft' },
+      { k: 'Vehicle — propagation & power', v: 0.24, hot: false,
+        n: 'table lookups, O(n)' },
+      { k: 'Tactical — resolution', v: 0.09, hot: false,
+        n: 'only the pairs detection returns' },
+      { k: 'Strategic & flow — metering', v: 0.05, hot: false,
+        n: 'once per step, per destination' }
+    ];
+    g2.clearRect(0, 0, w, h);
+    g2.fillStyle = tok('--panel'); g2.fillRect(0, 0, w, h);
+    var bh = 22, gap = 13, top = 20;
+    var mono = tok('--mono').split(',')[0], body = tok('--body').split(',')[0];
+    rows.forEach(function(r, i){
+      var y = top + i * (bh + gap);
+      g2.fillStyle = tok('--ink'); g2.font = '500 12.5px ' + body;
+      g2.fillText(r.k, pad, y + 1);
+      var bw = (w - pad * 2) * r.v;
+      g2.fillStyle = r.hot ? tok('--accent') : tok('--line');
+      g2.beginPath();
+      if (g2.roundRect) { g2.roundRect(pad, y + 8, bw, bh - 6, 3); g2.fill(); }
+      else { g2.fillRect(pad, y + 8, bw, bh - 6); }
+      g2.fillStyle = r.hot ? tok('--accent') : tok('--faint');
+      g2.font = '500 11px ' + mono;
+      g2.fillText(Math.round(r.v * 100) + '%', pad + bw + 9, y + 21);
+      g2.fillStyle = tok('--faint'); g2.font = '400 10.5px ' + mono;
+      g2.fillText(r.n, pad + bw + 48, y + 21);
+    });
+    g2.fillStyle = tok('--faint'); g2.font = '400 10.5px ' + mono;
+    g2.fillText('indicative share of step time — profile before porting', pad, h - 10);
+  }
+  drawCost();
+  window.addEventListener('resize', function(){ drawCost(); });
+})();
+</script>
+</body>
+</html>

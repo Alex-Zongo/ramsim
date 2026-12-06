@@ -1,0 +1,290 @@
+# Tennessee regional network -- the Task 4B baseline.
+# Generated from evtol_dynamics_v2.TN_VERTIPORTS so the two cannot drift.
+# Capacities are the project default (1 pad : 4 gates : 3 chargers), a [PARAM]
+# from Preis & Hornung 2022 (gate-to-pad ratio 4-5, satellite topology) rather
+# than surveyed per-airport infrastructure -- see docs/ASSUMPTIONS.md 2.
+name: Tennessee regional (Task 4B baseline)
+defaults:
+  n_fato: 1
+  n_gates: 4
+  n_chargers: 3
+vertiports:
+  TRI:
+    name: Tri-Cities Regional
+    city: Bristol/Johnson/Kingsport
+    lat: 36.4752
+    lon: -82.4074
+    kind: airport
+  CHA:
+    name: Lovell Field
+    city: Chattanooga
+    lat: 35.0353
+    lon: -85.2038
+    kind: airport
+  RZR:
+    name: Cleveland Rgnl Jetport
+    city: Cleveland
+    lat: 35.1899
+    lon: -84.8099
+    kind: airport
+  0A9:
+    name: Elizabethton Muni
+    city: Elizabethton
+    lat: 36.3712
+    lon: -82.1733
+    kind: airport
+  DKX:
+    name: Knoxville Downtown Is.
+    city: Knoxville
+    lat: 35.9637
+    lon: -83.8738
+    kind: airport
+  MBT:
+    name: Murfreesboro Muni
+    city: Murfreesboro
+    lat: 35.8741
+    lon: -86.3797
+    kind: airport
+  GKT:
+    name: Gatlinburg-Pigeon Forge
+    city: Sevierville
+    lat: 35.8579
+    lon: -83.5279
+    kind: airport
+  M54:
+    name: Lebanon Muni
+    city: Lebanon
+    lat: 36.1822
+    lon: -86.3167
+    kind: airport
+  MQY:
+    name: Smyrna Airport
+    city: Smyrna
+    lat: 36.009
+    lon: -86.5202
+    kind: airport
+  THA:
+    name: Tullahoma Rgnl
+    city: Tullahoma
+    lat: 35.38
+    lon: -86.2463
+    kind: airport
+
+# ---------------------------------------------------------------------------
+# AIRSPACE. Regional, not urban: legs run 40-392 km, there is no Special Flight
+# Rules Area, and the band has room for a layered structure. 300-2,000 m AGL at a
+# 137 m minimum would admit up to 13 cruise levels; three are used, which is what
+# the hemispheric rule needs to separate opposing traffic with a spare level for
+# load balancing.
+#
+# Helicopter altitudes do NOT apply here. The NYC band is bounded by an urban
+# rule that has no Tennessee equivalent, and a 392 km leg at 900 ft would be
+# neither efficient nor realistic for regional operation.
+airspace:
+  alt_band_m: [300.0, 2000.0]
+  fl_base_m: 450.0
+  fl_step_m: 137.0
+  n_fl: 3
+  hold_alt_agl_m: 300.0
+  hold_layer_m: 137.0
+  tma_capacity: 1
+  lateral_separation: false
+  basis: >-
+    Regional VFR/low-IFR operation, no SFRA. Vertical minimum 450 ft from RTCA
+    DO-365B terminal DWC; levels derived to equal the minimum (derive_levels).
+
+# ---------------------------------------------------------------------------
+# ROUTE STRUCTURE. Regional, and deliberately NOT built like New York's.
+#
+# WHY IT DIFFERS. New York's corridors follow rivers at 900 ft inside a Special
+# Flight Rules Area, half a nautical mile wide, because that is what the urban
+# airspace allows. Tennessee has no SFRA, legs run 20-392 km, and the published
+# structure a regional operation would actually join is the VICTOR AIRWAY system:
+# 8 NM wide -- 4 NM either side of centreline -- from 2,200 ft AGL to FL180, laid
+# out VOR to VOR. The corridor below is therefore EIGHT TIMES wider than the New
+# York one and the trunk routes sit above the airway floor rather than under it.
+#
+# THE FIXES ARE REAL NAVAIDS, not invented points: every one below is a VORTAC or
+# VOR-DME taken from the OurAirports public-domain navaid database, with its
+# published coordinates (see research/ingest/navaids/). That is what makes this
+# structure checkable -- anyone can look these up.
+#
+# TWO TIERS, because the network is two networks. Measured on this airframe, a
+# 20 km leg flown at 1500 m costs +83% energy while a 392 km leg flown at 450 m
+# costs +5%. Flying everything high is therefore far worse than flying everything
+# low, and flying them differently is better than either. Local routes stay at the
+# network default (450 m, below the 2,200 ft airway floor); trunk routes cruise at
+# 1500 m, inside the airway band. Flight levels then stack on whichever tier the
+# leg flies: 450/587/724 m local, 1500/1637/1774 m trunk, both inside the band.
+#
+# A PATH CROSSING TIERS CROSSES THEM IN THE AIR. 52 of the 90 pairs use both
+# trunk and local segments, so a single cruise altitude for the whole leg flew
+# 8.1% of all network distance at a tier its own route does not publish -- 48.6%
+# on the worst pair. The vertical plan now reads the tier of the segment being
+# flown and steps between them, so CHA-MBT climbs to 1637 m for the 102 km of
+# Plateau and comes down to 587 m for the 62 km of Highland and Duck.
+#
+# That step COSTS energy, by +0.38% on the tier-crossing pairs that complete,
+# and it is kept anyway. The reason to do it is separation, not efficiency: a
+# flight in a local corridor has to be at the levels the local traffic is using.
+# It is also worth being clear about why the energy goes the way it does, since
+# the opposite is the natural guess -- the penalty for flying a SHORT leg high
+# is the climb, not the cruise. Once the climb is paid for, staying up is very
+# slightly cheaper than descending and cruising low. "Short legs fly low" is a
+# statement about whole legs, not about segments of a leg already up at altitude.
+#
+# MOST ROUTES BELOW SAY 1500 m, AND THAT IS NOT THE SAME AS MOST FLIGHTS FLYING
+# HIGH. The trunk is long and crosses the state, so it takes many segments to
+# describe; the local spurs are short and take few. What matters is how the 90
+# O-D pairs come out, and they sort cleanly by distance -- a leg takes the tier
+# carrying most of its own length:
+#
+#     under 100 km   18 pairs   ALL local   (450-724 m)
+#     100-200 km     32 pairs   30 trunk, 2 local
+#     over 200 km    40 pairs   ALL trunk   (1500-1774 m)
+#
+# So 20 of 90 pairs fly the local tier. The six genuinely urban-scale hops --
+# MBT-MQY 20 km, 0A9-TRI 24, M54-MQY 27, DKX-GKT 33, M54-MBT 35, CHA-RZR 40 --
+# are all local. They sit higher than New York's 274 m because New York is
+# squeezed by its SFRA and Tennessee is not: 450 m is simply the lowest cruise
+# base that leaves one vertical minimum above the 300 m holding stack.
+corridor:
+  half_width_m: 7408.0       # 4 NM, the Victor airway half-width
+  track_separation_m: 1852.0 # 1 NM between opposing lanes in a wide corridor
+  basis: >-
+    Victor airway dimensions: 8 NM total width, 4 NM either side of centreline,
+    2,200 ft AGL to FL180.
+
+fixes:
+  SYI:  {lat: 35.5620, lon: -86.4392, note: "Shelbyville VOR-DME"}
+  HCH:  {lat: 35.7810, lon: -84.9785, note: "Hinch Mountain VORTAC"}
+  VXV:  {lat: 35.9048, lon: -83.8947, note: "Volunteer VORTAC, Knoxville"}
+  SOT:  {lat: 35.7901, lon: -83.0524, note: "Snowbird VORTAC"}
+  # Design RNAV waypoint, not a published fix. The Nashville cluster has no
+  # navaid east of it -- the nearest candidates on the MQY-HCH line are the
+  # SKN and HEM NDBs, both 80 km too far east to serve as a terminal merge.
+  # Modern terminal transitions and RNAV T-routes are built on named RNAV
+  # waypoints exactly like this one, as are BATW/BATS/BATE in nyc.yaml.
+  STNES: {lat: 35.9500, lon: -86.1500, note: "Design RNAV fix over the Stones River: Nashville-area merge onto the trunk"}
+
+routes:
+  # Two structural rules, both learned the hard way on this network:
+  #
+  # 1. EVERY JUNCTION IS A ROUTE ENDPOINT. Path-finding chains routes end to
+  #    end, so a fix that is only INTERNAL to a route cannot be joined there.
+  #    Publishing the trunk as one piece, MQY-BNA-HCH-VXV, left 44 of 90 pairs
+  #    unroutable: Chattanooga reaches HCH, and Hinch Mountain sat mid-route.
+  #    The trunk is split at each VOR it crosses, which is also how an airway
+  #    system is published -- segment by segment between navaids.
+  #
+  # 2. WAYPOINTS MUST BE IN ALONG-TRACK ORDER. MQY (Smyrna) is east of BNA
+  #    (Nashville VORTAC), so MQY-BNA-HCH doubled back on itself: a 151 deg
+  #    junction turn, rejected. BNA-MQY-HCH is a 34 deg turn over the same
+  #    three fixes. The same error put HMV beyond TRI on the eastern trunk.
+  #
+  # ---- TRUNK, high tier (1500 m, inside the 2,200 ft-FL180 Victor band) ----
+  # MBT and M54 lie EAST of MQY, so routing their eastbound traffic back through
+  # Smyrna forced 140 deg and 123 deg reversals and stranded 36 pairs. All three
+  # fields instead merge at STNES, which is east of the cluster and on the trunk
+  # centreline, so every join is a 46 deg turn or less. Three routes converging
+  # on one fix is also exactly the merge resource the strategic layer meters.
+  #
+  # The Nashville, Chattanooga and Tri-Cities VORTACs (BNA, GQO, HMV) are NOT
+  # here. Each sits beside a vertiport cluster rather than between two of them,
+  # so a route to one is a stub: it extends the structure to a navaid and stops.
+  # All three were published at first and carried zero of the 90 O-D pairs --
+  # visible on the map as lines going nowhere. The structure rests on the four
+  # VORTACs that genuinely sit BETWEEN clusters (HCH, VXV, SOT, SYI) plus STNES.
+  - name: NashvilleMerge
+    waypoints: [MQY, STNES]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Smyrna east onto the trunk."
+  - name: LebanonMerge
+    waypoints: [M54, STNES]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Lebanon southeast onto the trunk."
+  - name: RutherfordMerge
+    waypoints: [MBT, STNES]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Murfreesboro east-northeast onto the trunk."
+  - name: Cumberland
+    waypoints: [STNES, HCH]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Stones River to Hinch Mountain, 105 km on the 099 radial: the main east-west segment."
+  - name: MidStateE
+    waypoints: [HCH, VXV]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Hinch Mountain to the Volunteer VORTAC at Knoxville."
+  - name: Appalachian
+    waypoints: [VXV, SOT, TRI]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Volunteer to Tri-Cities over the Smokies via the Snowbird VORTAC."
+  # GQO (Choo Choo VORTAC) sits SOUTH of Chattanooga, so threading the
+  # northbound route through it reversed 141 deg in mid-leg -- Chattanooga goes
+  # straight up the Sequatchie valley instead.
+  - name: Sequatchie
+    waypoints: [CHA, HCH]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Chattanooga north up the Sequatchie valley to the Hinch Mountain junction."
+  - name: Hiwassee
+    waypoints: [RZR, HCH]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Cleveland jetport up to Hinch Mountain."
+  # ---- LOCAL, low tier (450 m, below the 2,200 ft airway floor) ----
+  - name: KnoxSpur
+    waypoints: [VXV, DKX]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Volunteer VORTAC down to Knoxville Downtown Island."
+  - name: Smokies
+    waypoints: [DKX, GKT]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Knoxville to Gatlinburg-Pigeon Forge, along the foothills."
+  - name: Nashville
+    waypoints: [MQY, M54]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Smyrna to Lebanon, inside the Nashville terminal area."
+  - name: Rutherford
+    waypoints: [MQY, MBT]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Smyrna to Murfreesboro."
+  - name: Duck
+    waypoints: [MBT, SYI]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Murfreesboro down the Duck River to the Shelbyville VOR-DME."
+  - name: Highland
+    waypoints: [SYI, THA]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Shelbyville to Tullahoma."
+  # Southern cross-link. Without it the two southern clusters had no connection
+  # and Chattanooga-Tullahoma routed north to Hinch Mountain and back, a 2.71x
+  # detour. THA lies almost exactly on the SYI-CHA line (27 deg turn), so the
+  # southern chain SYI-THA-CHA is a natural leg rather than a contrived one.
+  - name: Plateau
+    waypoints: [THA, CHA]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Tullahoma southeast across the Cumberland Plateau to Chattanooga."
+  - name: Ocoee
+    waypoints: [CHA, RZR]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Chattanooga to the Cleveland jetport."
+  - name: Watauga
+    waypoints: [TRI, 0A9]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Tri-Cities to Elizabethton."

@@ -1,0 +1,57 @@
+[project]
+name = "ramsim"
+version = "0.2.0"
+description = "Energy-coupled traffic simulation of battery-electric eVTOL operations for regional air mobility"
+readme = "README.md"
+requires-python = ">=3.12"
+# CORE ONLY. A team that wants KPIs from the CLI must not be made to install a 3-D
+# rendering stack. pyyaml was previously missing entirely, so a fresh install could
+# not load a network file.
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pyyaml>=6.0",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+viz = [
+    "pyvista[all]>=0.48",      # 3-D viewer (research/viewer)
+    "imageio[ffmpeg]>=2.34",   # mp4 writing for --render; without it PyVista can
+                               # only emit GIFs and fails with a backend error
+]
+web = [
+    "streamlit>=1.40",        # browser-based research workbench
+    "plotly>=5.24",           # linked map, 3-D playback, and live result charts
+]
+display = [
+    "starlette>=0.40",        # TIGAR-style situation display (research/viewer/tigar)
+    "uvicorn[standard]>=0.30",
+]
+ingest = ["pyopensky>=2.16"]                 # ADS-B pulls (research/ingest)
+dev = ["pytest>=8.0"]
+
+# Research tooling lives in research/ and is intentionally not part of the wheel.
+
+[project.urls]
+Homepage = "https://alexzongo.com/publication/regional-air-mobility-evtol-energy"
+Demo = "https://alexzongo.com/demos/ram-terminal/"
+Repository = "https://github.com/Alex-Zongo/ramsim"
+
+[project.scripts]
+ramsim = "ramsim.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ramsim"]
+
+# NOTE: there used to be a force-include of src/ramsim/data here. It made the
+# wheel build fail outright ("a second file is being added to the wheel archive
+# at the same path"), because `packages = ["src/ramsim"]` already ships the data
+# directory -- force-include was adding it a second time. Nothing needs it.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

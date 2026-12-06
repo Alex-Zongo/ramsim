@@ -1,0 +1,115 @@
+# Tennessee regional network -- the Task 4B baseline.
+# Generated from evtol_dynamics_v2.TN_VERTIPORTS so the two cannot drift.
+# Capacities are the project default (1 pad : 4 gates : 3 chargers), a [PARAM]
+# from Preis & Hornung 2022 (gate-to-pad ratio 4-5, satellite topology) rather
+# than surveyed per-airport infrastructure -- see docs/ASSUMPTIONS.md 2.
+name: Tennessee regional (direct routing)
+defaults:
+  n_fato: 1
+  n_gates: 4
+  n_chargers: 3
+vertiports:
+  TRI:
+    name: Tri-Cities Regional
+    city: Bristol/Johnson/Kingsport
+    lat: 36.4752
+    lon: -82.4074
+    kind: airport
+  CHA:
+    name: Lovell Field
+    city: Chattanooga
+    lat: 35.0353
+    lon: -85.2038
+    kind: airport
+  RZR:
+    name: Cleveland Rgnl Jetport
+    city: Cleveland
+    lat: 35.1899
+    lon: -84.8099
+    kind: airport
+  0A9:
+    name: Elizabethton Muni
+    city: Elizabethton
+    lat: 36.3712
+    lon: -82.1733
+    kind: airport
+  DKX:
+    name: Knoxville Downtown Is.
+    city: Knoxville
+    lat: 35.9637
+    lon: -83.8738
+    kind: airport
+  MBT:
+    name: Murfreesboro Muni
+    city: Murfreesboro
+    lat: 35.8741
+    lon: -86.3797
+    kind: airport
+  GKT:
+    name: Gatlinburg-Pigeon Forge
+    city: Sevierville
+    lat: 35.8579
+    lon: -83.5279
+    kind: airport
+  M54:
+    name: Lebanon Muni
+    city: Lebanon
+    lat: 36.1822
+    lon: -86.3167
+    kind: airport
+  MQY:
+    name: Smyrna Airport
+    city: Smyrna
+    lat: 36.009
+    lon: -86.5202
+    kind: airport
+  THA:
+    name: Tullahoma Rgnl
+    city: Tullahoma
+    lat: 35.38
+    lon: -86.2463
+    kind: airport
+
+# ---------------------------------------------------------------------------
+# AIRSPACE. Regional, not urban: legs run 40-392 km, there is no Special Flight
+# Rules Area, and the band has room for a layered structure. 300-2,000 m AGL at a
+# 137 m minimum would admit up to 13 cruise levels; three are used, which is what
+# the hemispheric rule needs to separate opposing traffic with a spare level for
+# load balancing.
+#
+# Helicopter altitudes do NOT apply here. The NYC band is bounded by an urban
+# rule that has no Tennessee equivalent, and a 392 km leg at 900 ft would be
+# neither efficient nor realistic for regional operation.
+airspace:
+  alt_band_m: [300.0, 2000.0]
+  fl_base_m: 450.0
+  fl_step_m: 137.0
+  n_fl: 3
+  hold_alt_agl_m: 300.0
+  hold_layer_m: 137.0
+  tma_capacity: 1
+  lateral_separation: false
+  basis: >-
+    Regional VFR/low-IFR operation, no SFRA. Vertical minimum 450 ft from RTCA
+    DO-365B terminal DWC; levels derived to equal the minimum (derive_levels).
+
+# ---------------------------------------------------------------------------
+# NO ROUTE STRUCTURE, deliberately. This is the SAME network and the SAME airspace
+# as tn.yaml with the published routes, fixes and corridor removed, so flights fly
+# direct great-circle legs. It exists to measure what the route structure costs:
+# run the same schedule against `tn` and `tn_direct` and the difference is the
+# routing, with nothing else changed.
+#
+# ONE THING DOES CHANGE, and it has to. tn.yaml publishes two tiers -- local spurs
+# at the 450 m default and trunk segments at 1500 m inside the Victor airway band
+# -- and a tier is a property of a ROUTE. With no routes there is no trunk tier,
+# so every direct leg cruises on the network default. That is not an oversight in
+# this file: it is the honest counterfactual. Point-to-point operation has no
+# airway to climb into, which is part of what the comparison is measuring.
+#
+# Reading the difference therefore needs care: `tn` vs `tn_direct` moves routing
+# AND cruise altitude together. To separate them, give tn.yaml's routes no
+# cruise_alt_m and compare that against this file.
+#
+# See docs/AIRSPACE_DESIGN.md. Do not "fix" this file by adding routes -- that is
+# what tn.yaml is.

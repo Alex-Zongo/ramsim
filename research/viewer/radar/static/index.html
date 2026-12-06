@@ -1,0 +1,219 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAMSim · Situation Display</title>
+<link rel="stylesheet" href="/static/style.css">
+</head><body>
+<div id="app">
+
+  <div id="bar">
+    <div class="brand">RAM<span>SIM</span> · SITUATION DISPLAY</div>
+    <div class="clock" id="clock">T+00:00:00</div>
+    <div class="chip" id="status">standby</div>
+    <div class="spacer"></div>
+    <button id="play" class="primary">PLAY</button>
+    <button id="pause">PAUSE</button>
+    <label style="margin:0;color:var(--dim)">×<span id="spdv">8</span></label>
+    <input type="range" id="speed" min="1" max="64" step="1" value="8" style="width:120px">
+    <button id="rebuild">REBUILD</button>
+  </div>
+
+  <aside class="left">
+    <div class="sec">
+      <h3>Scenario</h3>
+      <label>Airspace</label><select id="network"></select>
+      <div class="grid2">
+        <div><label>Demand /h</label><input type="number" id="demand_per_h" value="90" step="10"></div>
+        <div><label>Hours</label><input type="number" id="duration_h" value="3" step="0.5"></div>
+      </div>
+      <div class="grid2">
+        <div><label>Strategic</label><select id="strategic">
+          <option value="rbs">Capacity-derived RBS</option>
+          <option value="terminal">State-based release</option>
+          <option value="scm2">Intersection ETA</option>
+          <option value="none">None</option></select></div>
+        <div><label>Tactical</label><select id="tactical">
+          <option value="right-of-way">Right-of-way MVP</option>
+          <option value="bluesky">Cooperative MVP</option>
+          <option value="none">None</option></select></div>
+      </div>
+      <div class="grid2">
+        <div><label>Seed</label><input type="number" id="seed" value="5"></div>
+        <div><label>Initial SoC</label><input type="number" id="initial_soc" value="0.9" step="0.05"></div>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Vehicle</h3>
+      <div class="grid2">
+        <div><label>Pack kWh</label><input type="number" id="battery_kwh" value="198" step="10"></div>
+        <div><label>Cruise kt</label><input type="number" id="cruise_speed_kt" value="112" step="2"></div>
+      </div>
+      <div><label>Reserve min</label><input type="number" id="reserve_min" value="20" step="5"></div>
+    </div>
+    <div class="sec">
+      <h3>Separation</h3>
+      <div class="grid2">
+        <div><label>Lateral m</label><input type="number" id="lateral_sep_m" value="600" step="50"></div>
+        <div><label>Vertical m</label><input type="number" id="vertical_sep_m" value="137" step="10"></div>
+      </div>
+      <div class="grid2">
+        <div><label>Lookahead s</label><input type="number" id="lookahead_s" value="180" step="30"></div>
+        <div><label>CPA horizon s</label><input type="number" id="tactical_horizon_s" value="60" step="10"></div>
+      </div>
+    </div>
+    <div class="sec">
+      <h3>Display</h3>
+      <div class="row"><span class="k">Range rings</span><input type="checkbox" id="rings" checked></div>
+      <div class="row"><span class="k">Route structure</span><input type="checkbox" id="legs" checked></div>
+      <div class="row"><span class="k">History trails</span><input type="checkbox" id="trails" checked></div>
+    </div>
+  </aside>
+
+  <div id="scope">
+    <canvas id="cv"></canvas>
+    <div id="hud">drag to pan · scroll to zoom · click an aircraft</div>
+    <div id="legend"><b>Flight phase</b>
+      <div><i style="background:#63B3ED"></i>climb</div>
+      <div><i style="background:#4FD1C5"></i>cruise</div>
+      <div><i style="background:#9F7AEA"></i>descent</div>
+      <div><i style="background:#F6AD55"></i>holding</div>
+      <div><i style="background:#68D391"></i>approach</div>
+      <div><i style="background:#FC8181"></i>SoC &lt; 30%</div>
+    </div>
+  </div>
+
+  <aside class="right">
+    <div class="sec">
+      <h3>Traffic</h3>
+      <div class="row"><span class="k">Airborne</span><span class="v" id="s_air">0</span></div>
+      <div class="row"><span class="k">Filed</span><span class="v" id="s_filed">0</span></div>
+      <div class="row"><span class="k">Completed</span><span class="v" id="s_done">0</span></div>
+    </div>
+    <div class="sec">
+      <h3>Deconfliction</h3>
+      <div class="row"><span class="k">Separation violations</span><span class="v" id="s_intr">0</span></div>
+      <div class="row"><span class="k">Resolutions</span><span class="v" id="s_res">0</span></div>
+      <div class="row"><span class="k">Mean holding</span><span class="v" id="s_hold">0.0 min</span></div>
+      <div class="row"><span class="k">Mean ground delay</span><span class="v" id="s_gd">0.0 min</span></div>
+    </div>
+    <div class="sec" id="selbox" style="display:none">
+      <h3>Selected</h3>
+      <div class="row"><span class="k">Callsign</span><span class="v" id="d_cs">—</span></div>
+      <div class="row"><span class="k">Leg</span><span class="v" id="d_od">—</span></div>
+      <div class="row"><span class="k">Phase</span><span class="v" id="d_ph">—</span></div>
+      <div class="row"><span class="k">Altitude</span><span class="v" id="d_alt">—</span></div>
+      <div class="row"><span class="k">Ground speed</span><span class="v" id="d_gs">—</span></div>
+      <div class="row"><span class="k">Heading</span><span class="v" id="d_hdg">—</span></div>
+      <div class="row"><span class="k">State of charge</span><span class="v" id="d_soc">—</span></div>
+      <div class="row"><span class="k">Shaft power</span><span class="v" id="d_kw">—</span></div>
+      <div class="row"><span class="k">Resolutions flown</span><span class="v" id="d_res">—</span></div>
+      <div class="row"><span class="k">Holding</span><span class="v" id="d_hold">—</span></div>
+    </div>
+    <div class="sec"><h3>Flight strips</h3><div id="strips"></div></div>
+  </aside>
+</div>
+
+<script src="/static/radar.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const scope = new Scope($('#cv'));
+let LAST = null;
+
+/* ---- stream ---- */
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.kind === 'geometry') onGeometry(m);
+    else if (m.kind === 'state') onState(m);
+  };
+  ws.onclose = () => setTimeout(connect, 1200);
+}
+
+function onGeometry(g) {
+  if (!g.ports) return;
+  scope.setGeometry(g);
+  const sel = $('#network');
+  if (!sel.options.length) {
+    g.networks.forEach(n => sel.add(new Option(n, n)));
+  }
+  sel.value = g.network;
+  for (const [k, v] of Object.entries(g.config || {})) {
+    const el = document.getElementById(k);
+    if (el && k !== 'network') el.value = v;
+  }
+}
+
+function fmtClock(s) {
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = Math.floor(s % 60);
+  return `T+${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`;
+}
+
+function onState(s) {
+  LAST = s; scope.setState(s);
+  $('#clock').textContent = fmtClock(s.t);
+  const st = $('#status');
+  st.textContent = s.complete ? 'complete' : (s.playing ? 'live' : 'hold');
+  st.className = 'chip ' + (s.complete ? '' : (s.playing ? 'live' : 'hold'));
+  $('#s_air').textContent = s.stats.airborne;
+  $('#s_filed').textContent = s.stats.filed;
+  $('#s_done').textContent = s.stats.done;
+  const iv = $('#s_intr'); iv.textContent = s.stats.intrusions;
+  iv.className = 'v ' + (s.stats.intrusions > 0 ? 'alert' : 'ok');
+  $('#s_res').textContent = s.stats.resolutions;
+  $('#s_hold').textContent = s.stats.hold_min.toFixed(1) + ' min';
+  $('#s_gd').textContent = s.stats.gdelay_min.toFixed(1) + ' min';
+  renderStrips(s); renderSelected(s);
+}
+
+function renderStrips(s) {
+  const box = $('#strips');
+  if (!s.ac.length) { box.innerHTML = '<div class="empty">no airborne traffic</div>'; return; }
+  const list = [...s.ac].sort((a, b) => a.soc - b.soc).slice(0, 14);
+  box.innerHTML = list.map(a => `
+    <div class="strip ${a.id === scope.sel ? 'sel' : ''}" data-id="${a.id}">
+      <span class="cs">${a.cs}</span><span class="od">${a.o}→${a.d}</span>
+      <div class="d2 ${a.soc < 30 ? 'bad' : ''}">${a.ph} · ${Math.round(a.alt)} m ·
+        ${Math.round(a.gs)} kt · ${a.soc.toFixed(0)}%</div>
+    </div>`).join('');
+  box.querySelectorAll('.strip').forEach(el =>
+    el.onclick = () => { scope.sel = +el.dataset.id; renderStrips(LAST); renderSelected(LAST); });
+}
+
+function renderSelected(s) {
+  const a = s.ac.find(x => x.id === scope.sel);
+  $('#selbox').style.display = a ? '' : 'none';
+  if (!a) return;
+  $('#d_cs').textContent = a.cs;      $('#d_od').textContent = `${a.o} → ${a.d}`;
+  $('#d_ph').textContent = a.ph;      $('#d_alt').textContent = Math.round(a.alt) + ' m';
+  $('#d_gs').textContent = Math.round(a.gs) + ' kt';
+  $('#d_hdg').textContent = Math.round(a.hdg) + '°';
+  const soc = $('#d_soc'); soc.textContent = a.soc.toFixed(1) + '%';
+  soc.className = 'v ' + (a.soc < 30 ? 'alert' : a.soc < 45 ? 'warn' : 'ok');
+  $('#d_kw').textContent = a.kw.toFixed(0) + ' kW';
+  $('#d_res').textContent = a.res;    $('#d_hold').textContent = a.hold.toFixed(1) + ' min';
+}
+window.onSelect = () => { if (LAST) { renderStrips(LAST); renderSelected(LAST); } };
+
+/* ---- control ---- */
+const post = b => fetch('/api', {method:'POST', headers:{'Content-Type':'application/json'},
+                               body: JSON.stringify(b)}).then(r => r.json());
+$('#play').onclick  = () => post({action:'play'});
+$('#pause').onclick = () => post({action:'pause'});
+$('#speed').oninput = e => { $('#spdv').textContent = e.target.value;
+                             post({action:'speed', value:+e.target.value}); };
+$('#rebuild').onclick = () => {
+  const ids = ['network','strategic','tactical','seed','demand_per_h','duration_h',
+               'initial_soc','battery_kwh','cruise_speed_kt','reserve_min',
+               'lateral_sep_m','vertical_sep_m','lookahead_s','tactical_horizon_s'];
+  const b = {action:'build'};
+  ids.forEach(i => { const el = document.getElementById(i); if (el) b[i] = el.value; });
+  post(b).then(onGeometry);
+};
+$('#rings').onchange  = e => scope.showRings  = e.target.checked;
+$('#legs').onchange   = e => scope.showLegs   = e.target.checked;
+$('#trails').onchange = e => scope.showTrails = e.target.checked;
+
+post({action:'speed', value:8});
+connect();
+</script>
+</body></html>

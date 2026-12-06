@@ -1,0 +1,116 @@
+/* RAMSim situation display.
+   Dark, low chroma, dense. Colour carries state (phase, conflict, low energy);
+   everything structural is grey so the traffic picture reads first. */
+:root{
+  --bg:#060A10; --p1:#0D131B; --p2:#131B25; --p3:#1A2430; --line:#1F2A37;
+  --ink:#C3D0DE; --dim:#6E7F93; --faint:#44525F;
+  --teal:#3FC1B0; --blue:#5AA9E6; --violet:#A78BFA; --amber:#F0A857;
+  --green:#5FD08A; --red:#EF6D6D;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font:13px/1.45 ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased}
+#app{display:grid;grid-template-columns:272px 1fr 320px;grid-template-rows:46px 1fr;height:100vh}
+
+/* bar */
+#bar{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 15px;
+  background:var(--p1);border-bottom:1px solid var(--line)}
+.brand{font:650 12px/1 ui-sans-serif;letter-spacing:.16em}
+.brand em{color:var(--teal);font-style:normal}
+.clock{font:600 15px/1 var(--mono);letter-spacing:.03em;min-width:106px}
+.pill{font:600 9.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;
+  padding:5px 9px;border-radius:3px;background:var(--p3);color:var(--dim);
+  border:1px solid var(--line)}
+.pill.on{background:var(--green);color:#06140D;border-color:var(--green)}
+.pill.off{color:var(--amber);border-color:var(--amber)}
+.pill.err{background:var(--red);color:#1A0606;border-color:var(--red)}
+.sp{flex:1}
+button{font:600 10.5px/1 ui-sans-serif;letter-spacing:.05em;color:var(--ink);
+  background:var(--p3);border:1px solid var(--line);border-radius:3px;
+  padding:7px 11px;cursor:pointer;transition:.12s}
+button:hover{background:#22303E;border-color:#2C3C4D}
+button.go{background:var(--teal);color:#042420;border-color:var(--teal)}
+button.go:hover{filter:brightness(1.12)}
+button.sm{padding:5px 8px;font-size:10px}
+
+/* panels */
+aside{background:var(--p1);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;
+  scrollbar-color:var(--p3) transparent}
+aside.l{border-right:1px solid var(--line)} aside.r{border-left:1px solid var(--line)}
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;
+  background:var(--p1);z-index:5}
+.tab{flex:1;padding:9px 4px;text-align:center;font:600 9.5px/1 ui-sans-serif;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--dim);cursor:pointer;
+  border-bottom:2px solid transparent}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--teal);border-bottom-color:var(--teal)}
+.pane{display:none} .pane.on{display:block}
+.sec{border-bottom:1px solid var(--line);padding:12px 13px}
+.sec h3{font:650 9.5px/1 ui-sans-serif;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--dim);margin-bottom:9px;display:flex;justify-content:space-between}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0}
+.row .k{color:var(--dim);font-size:11px}
+.row .v{color:var(--ink);font:600 12px var(--mono)}
+.v.warn{color:var(--amber)} .v.bad{color:var(--red)} .v.ok{color:var(--green)}
+label{display:block;font:11px ui-sans-serif;color:var(--dim);margin:8px 0 3px}
+input,select{width:100%;background:var(--p2);color:var(--ink);border:1px solid var(--line);
+  border-radius:3px;padding:5px 7px;font:12px var(--mono)}
+input:focus,select:focus{outline:none;border-color:var(--teal)}
+input[type=range]{padding:0;accent-color:var(--teal);border:none;background:none}
+input[type=checkbox]{width:auto}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.note{font:10.5px/1.5 ui-sans-serif;color:var(--faint);margin-top:7px}
+
+/* scope */
+#scope{position:relative;background:#060A10;overflow:hidden}
+#cv{position:absolute;inset:0;display:block}
+.ov{position:absolute;pointer-events:none;font:10.5px/1.6 var(--mono)}
+#hint{left:14px;top:12px;color:var(--faint)}
+#key{right:12px;top:12px;background:rgba(13,19,27,.86);border:1px solid var(--line);
+  border-radius:4px;padding:8px 10px;color:var(--dim)}
+#key b{display:block;color:var(--ink);font:650 9px/1 ui-sans-serif;letter-spacing:.12em;
+  text-transform:uppercase;margin-bottom:6px}
+#key i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;font-style:normal}
+
+/* strips + charts */
+.strip{padding:7px 13px;border-bottom:1px solid var(--line);cursor:pointer;font:11px var(--mono)}
+.strip:hover{background:var(--p2)}
+.strip.on{background:#102A2E;border-left:2px solid var(--teal);padding-left:11px}
+.strip .cs{font-weight:650;letter-spacing:.03em}
+.strip .od{float:right;color:var(--dim)}
+.strip .sub{color:var(--faint);font-size:10px;margin-top:2px}
+.strip .sub.bad{color:var(--red)}
+.chartbox{padding:8px 10px 4px}
+.chartbox h4{font:600 9.5px/1 ui-sans-serif;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--dim);margin-bottom:5px}
+canvas.ch{display:block;width:100%}
+.empty{padding:16px 13px;text-align:center;color:var(--faint);font:11px ui-sans-serif}
+.err{margin:10px 13px;padding:8px 10px;border:1px solid var(--red);border-radius:3px;
+  background:rgba(239,109,109,.08);color:var(--red);font:11px/1.45 var(--mono)}
+
+/* geometry view -- shares the centre cell with #scope, one visible at a time */
+#vehicle{position:relative;display:none;background:var(--bg);overflow:hidden}
+#vehicle.on{display:block}
+#scope.off{display:none}
+#vehicle canvas{display:block;width:100%;height:100%}
+#vkey{left:14px;top:14px;line-height:1.55}
+#vkey i{display:inline-block;width:9px;height:9px;border-radius:2px;
+  margin-right:5px;vertical-align:-1px}
+#vhint{left:14px;bottom:14px}
+#vinc{right:14px;top:14px;font:11px/1.6 var(--mono);min-width:150px}
+.vsw{display:inline-flex;gap:0}
+.vsw button{border-radius:0}
+.vsw button:first-child{border-radius:3px 0 0 3px}
+.vsw button:last-child{border-radius:0 3px 3px 0;border-left:none}
+.vsw button.on{background:var(--teal);color:#042420;border-color:var(--teal)}
+.rolerow{display:flex;align-items:center;gap:7px;padding:3px 0;
+  font:11px var(--mono);color:var(--dim);cursor:pointer}
+.rolerow i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.rolerow.off{opacity:.42;text-decoration:line-through}
+.chan{margin-bottom:7px}
+.chan label{display:flex;justify-content:space-between;font:10px var(--mono);
+  color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.chan input{width:100%}

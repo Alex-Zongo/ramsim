@@ -1,0 +1,254 @@
+# New York metropolitan network -- seven vertiports sited on existing airports and
+# certified heliports. Coordinates as supplied by the Task 4A siting study (Table 1,
+# "the seven optimal vertiports in New York").
+#
+# CAPACITIES. The default 1 pad : 4 gates : 3 chargers is the same project [PARAM]
+# used for Tennessee (Preis & Hornung 2022) and is NOT surveyed infrastructure.
+# The one exception is DTM: Downtown Manhattan / Wall St. is KJRB, the same facility
+# that appears in Humphrey et al. (DASC 2025) Table II with 1 vertipad and 13 parking
+# stands, so those figures are used and sourced. Do not read the other six as real
+# counts -- they are placeholders until someone surveys them.
+#
+# NOTE ON SCALE: pair distances here are 13-91 km, against 40-392 km in Tennessee.
+# The whole NYC network is inside the calibrated Joby's ~150 km range, so it is
+# fully connected by DIRECT legs and multi-hop routing never triggers. Expect the
+# binding constraint to be vertiport capacity and airspace, never range -- the
+# opposite regime to the TN case, which is what makes it a useful second test.
+name: New York metropolitan
+defaults:
+  n_fato: 1
+  n_gates: 4
+  n_chargers: 3
+vertiports:
+  LGR:
+    name: LaGuardia
+    city: New York
+    lat: 40.77724167
+    lon: -73.87260556
+    kind: airport
+  JFK:
+    name: John F. Kennedy International
+    city: New York
+    lat: 40.63992778
+    lon: -73.77869167
+    kind: airport
+  REP:
+    name: Republic
+    city: Farmingdale
+    lat: 40.72927222
+    lon: -73.41341944
+    kind: airport
+  LIMA:
+    name: Long Island MacArthur
+    city: Islip
+    lat: 40.79613333
+    lon: -73.10066389
+    kind: airport
+  DTM:
+    name: Downtown Manhattan / Wall St. (KJRB)
+    city: New York
+    lat: 40.70121111
+    lon: -74.00902778
+    kind: heliport
+    # Sourced: Humphrey et al. DASC 2025, Table II (KJRB: 1 vertipad, 13 parking).
+    n_fato: 1
+    n_gates: 13
+  TTB:
+    name: Teterboro
+    city: Teterboro
+    lat: 40.85010833
+    lon: -74.06083056
+    kind: airport
+  NLI:
+    name: Newark Liberty International
+    city: Newark
+    lat: 40.69247778
+    lon: -74.16868611
+    kind: airport
+
+# ---------------------------------------------------------------------------
+# AIRSPACE. Bounded by the New York Special Flight Rules Area, which puts
+# sightseeing helicopters below 1,000 ft, transiting traffic 1,000-1,300 ft, and
+# anything higher under ATC in the overlying Class B. Low-level rotorcraft
+# therefore work roughly 300-1,300 ft (91-396 m).
+#
+# ONE CRUISE LEVEL, not three. At a 137 m (450 ft) vertical minimum the band
+# holds exactly one holding level and one cruise level above it. That is not a
+# simplification -- it is what the band allows, and it matches the reference:
+# Humphrey et al. (DASC 2026) fly New York UAM at a NOMINAL CRUISE ALTITUDE OF
+# 900 FT MSL on uni-directional tracks separated LATERALLY by ~2,000 ft.
+#
+# CONSEQUENCE, and it is the important one: with a single cruise level the
+# hemispheric rule gives no vertical separation, so separation here must come
+# from the lateral corridor structure. `lateral_separation: true` records that
+# the airspace design depends on it. We do not yet have a track system -- see
+# docs/AIRSPACE_DESIGN.md.
+airspace:
+  # Coordinated terminal procedure OFF by default here: its holding patterns
+  # reach ~10 km from each pad, and the LGR and DTM patterns overlap (vertiports
+  # 13-91 km apart), so holders of neighbouring vertiports meet. The simplified
+  # terminal procedure is used instead (RAMSIM_TERMINAL_PROC=1 forces it on).
+  terminal_procedure: false
+  alt_band_m: [91.0, 396.0]
+  fl_base_m: 274.0        # 900 ft, the reference cruise altitude
+  fl_step_m: 137.0
+  n_fl: 1
+  hold_alt_agl_m: 137.0   # 450 ft, one vertical minimum below cruise
+  hold_layer_m: 137.0
+  tma_capacity: 1
+  lateral_separation: true
+  basis: >-
+    NYC SFRA 300-1300 ft rotorcraft band; cruise 900 ft MSL after Humphrey et al.
+    DASC 2026; vertical minimum 450 ft from RTCA DO-365B terminal DWC.
+
+# ---------------------------------------------------------------------------
+# EVERY ROUTE STATES ITS CRUISE ALTITUDE. All thirteen say 274 m here, which is
+# 900 ft MSL: the SFRA band is 91-396 m and once the holding stack sits at 137 m
+# there is room for exactly one cruise level above it, so New York is a
+# single-tier network. The number is repeated rather than inherited so that the
+# altitude a route is flown at is readable on the route, not deduced from an
+# airspace block further up. Tennessee is the two-tier case; the mechanism is
+# identical in both files.
+#
+# The simulator reads it per segment: _leg_tiers records where each altitude
+# change falls along a path, _tier_base picks the leg's dominant tier for level
+# assignment, and fl_alt(fl, base) stacks the flight levels on whichever tier
+# applies. A path crossing altitudes climbs and descends between them en route.
+#
+# ROUTE STRUCTURE. Built on the pattern of Prince et al. (NASA/TM-20250009519),
+# which is the structure Humphrey et al. (DASC 2026) fly: uni-directional tracks
+# separated laterally by 2000 ft, flown at a nominal 900 ft MSL, following
+# existing helicopter routing where it exists.
+#
+# WHAT IS REUSED AND WHAT IS NOT. The design pattern and the corridor geometry
+# are theirs and are cited below. The ROUTES are not: their vertiport set is
+# NASA's siting (VHIL, VFBF, VJAM, KJRA, 6N5, VWSD) and ours is Task 4A's, and
+# only Wall Street (KJRB = our DTM) and JFK are common to both. So the routes
+# here connect OUR vertiports along the same real corridors.
+#
+# FIX PROVENANCE. The fixes below are OURS, placed on identifiable geography --
+# the Hudson River corridor, the East River, the Upper Bay, the south shore of
+# Long Island. They are NOT the FAA fixes Prince et al. name (ARAXX, DIRAN,
+# ZEPPY, RIDGE, LINCO, TRAZE); those are real published fixes but their
+# coordinates were not verifiable here, and inventing positions for real names
+# would be worse than naming our own. Replace them with surveyed coordinates
+# when someone has NASR access.
+corridor:
+  half_width_m: 926.0        # 0.5 NM from the centreline [Prince et al. Table 3]
+  track_separation_m: 609.6  # 2000 ft between opposing tracks [Prince et al. 2.2.3]
+  basis: >-
+    NASA/TM-20250009519 section 2.2.3 and Table 3.
+
+fixes:
+  # Moved south from the George Washington Bridge. Teterboro lies WEST of the
+  # river, so joining at the bridge meant flying due east and then turning
+  # back south-west -- a 113 degree reversal manufactured by the fix, not by
+  # the geography. Joining off the upper west side makes it a 57 degree turn.
+  HUDN: {lat: 40.7800, lon: -73.9900, note: "Hudson River off the upper west side"}
+  # Rounding the southern tip of Manhattan takes an ARC of fixes, not one.
+  # A single point south of the Battery makes the inbound and outbound legs
+  # antiparallel -- a 169 degree reversal AT the fix. Three fixes turn it
+  # into three shallow turns, which is what the geography actually is.
+  BATW: {lat: 40.7010, lon: -74.0270, note: "Hudson side, abeam the Battery"}
+  BATS: {lat: 40.6820, lon: -74.0190, note: "Upper Bay, south of the Battery"}
+  BATE: {lat: 40.6900, lon: -73.9930, note: "East River side, off Governors Island"}
+  ERVR: {lat: 40.7700, lon: -73.9580, note: "East River off Roosevelt Island"}
+  UPBY: {lat: 40.6400, lon: -74.0600, note: "Upper Bay, Verrazzano Narrows"}
+  GRVS: {lat: 40.5750, lon: -73.9900, note: "Gravesend Bay, off Coney Island"}
+  ROCK: {lat: 40.5700, lon: -73.8800, note: "Off the Rockaway peninsula"}
+  SSHR: {lat: 40.6400, lon: -73.5200, note: "Long Island south shore, off Jones Beach"}
+
+# ONE CRUISE ALTITUDE FOR EVERY ROUTE, deliberately. This matches the reference:
+# Prince et al. fly all tracks at "a nominal cruise altitude of 900 feet MSL", and
+# their simulated letter of agreement instructs crews to "maintain at or below 900
+# feet mean sea level in cruise unless otherwise assigned". Separation is lateral,
+# so varying altitude per route would make the lateral structure stop carrying the
+# load it was designed to carry, and the NYC band (2.2x the vertical minimum) has
+# no room for it anyway.
+#
+# THE CONSEQUENCE, for whoever wires these into the simulation: every point where
+# routes meet is a CO-ALTITUDE conflict point. This structure has nine of them --
+# DTM (4 routes), LGR (3), JFK (3), then TTB/NLI/LIMA/REP (2 each), plus two
+# EN-ROUTE fixes, HUDS and UPBY, which have no pad, no holding stack and no
+# procedural separation. Those two are exactly what MeteringFixCapacityAwareStrategic
+# (our SCM2, after the same authors) was built to meter, and exactly what our
+# direct point-to-point networks did not have -- which is why it measured no
+# benefit when it was tested. Wire the routes and SCM2 together.
+routes:
+  # Split at HUDN and ERVR so a THROUGH flight can round Manhattan instead of
+  # reversing at Wall Street. Chaining Hudson straight into EastRiver put a 168
+  # degree turn at DTM -- a point reversal at the Battery, which needs 55 degrees
+  # of bank at cruise and is not a manoeuvre, it is a missing fix. Real routing
+  # curves around the southern tip, which is what BATT is.
+  - name: HudsonN
+    waypoints: [TTB, HUDN]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: "Teterboro to the George Washington Bridge."
+  - name: HudsonS
+    waypoints: [HUDN, DTM]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: "Down the Hudson to Wall Street."
+  - name: Battery
+    waypoints: [HUDN, BATW, BATS, BATE, ERVR]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: "Around the southern tip of Manhattan, Hudson to East River."
+  - name: EastRiverS
+    waypoints: [DTM, ERVR]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: "Wall Street into the East River."
+  - name: EastRiverN
+    waypoints: [ERVR, LGR]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: "Up the East River to LaGuardia."
+  - name: Harbor
+    waypoints: [DTM, UPBY, NLI]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: "Wall Street to Newark across the Upper Bay."
+  - name: Bay
+    waypoints: [DTM, BATS, GRVS, ROCK, JFK]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: >-
+      Wall Street to JFK around the south of Brooklyn. It used to route via UPBY
+      at the Narrows, which is south-WEST of Wall Street while JFK is east -- a
+      dogleg that cost a 113 degree turn. UPBY belongs to the Harbor route, which
+      does go south-west, to Newark.
+  - name: SouthShore
+    waypoints: [JFK, SSHR, LIMA]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: "JFK to Long Island MacArthur along the south shore, over water."
+  - name: Expressway
+    waypoints: [LGR, REP]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: "LaGuardia to Republic, following the Long Island Expressway corridor."
+  - name: Island
+    waypoints: [REP, LIMA]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: "Republic to Long Island MacArthur, central Long Island."
+  - name: Longshore
+    waypoints: [JFK, REP]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: >-
+      JFK to Republic. Added because every chained alternative reversed: via
+      LaGuardia turns ~150 degrees and via MacArthur turns back on itself, so
+      with junction turns bounded the pair had no flyable path at all.
+  - name: Airports
+    waypoints: [LGR, JFK]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: "LaGuardia to JFK, the airport-transfer leg."
+  - name: Jersey
+    waypoints: [TTB, NLI]
+    cruise_alt_m: 274.0
+    cruise_speed_kt: 112.0
+    note: "Teterboro to Newark, west of the Hudson."

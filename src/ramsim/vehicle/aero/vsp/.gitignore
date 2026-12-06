@@ -1,0 +1,7 @@
+# Third-party geometry is fetched, not vendored -- see README.md and the
+# `licence` field of MANIFEST.json for why. Everything in this directory is
+# ignored except the records that say what belongs here.
+*
+!.gitignore
+!README.md
+!MANIFEST.json

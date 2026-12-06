@@ -1,0 +1,13 @@
+# Exported geometry is NOT committed, for the same reason the .vsp3 files are
+# not: these OBJ meshes are a derivative work of third-party CAD whose
+# redistribution terms nobody has established (see
+# src/ramsim/vehicle/aero/vsp/README.md). Converting a .vsp3 to triangles does
+# not change whose geometry it is.
+#
+# Regenerate with:
+#   PYTHONPATH=src ~/.venvs/vsp/bin/python -m ramsim.vehicle.aero.export_mesh \
+#       <model-key> --out research/viewer/tigar/static/mesh/<model-key>
+#
+# The viewer handles an empty tree: the Geometry tab says what to run.
+*
+!.gitignore

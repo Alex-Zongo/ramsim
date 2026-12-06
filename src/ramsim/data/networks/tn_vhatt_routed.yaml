@@ -1,0 +1,281 @@
+# Tennessee regional, V-HATT style -- the ICNS 2024 vertiport and airspace model
+# applied to the Tennessee case.
+#
+# NEW FILE on purpose. tn.yaml and tn_direct.yaml are untouched so every earlier
+# result stays reproducible; this one carries the revised vertiport model and is
+# the file to run for anything following the review.
+#
+# Reference: Chen, Wei, Krois, Block, Cobb, Louis-Ferdinand & Hyman, "Integrated
+# Arrival and Departure Management for Urban Air Mobility Vertiport Operations in
+# the New York City Airspace", ICNS 2024.
+#
+# ROUTED TWIN of tn_vhatt.yaml: identical vertiport and airspace defaults,
+# plus the published VORTAC/RNAV structure from tn.yaml. Running the two
+# against each other isolates the cost of structure with the vertiport model
+# held fixed.
+#
+# WHAT CHANGED FROM tn_direct.yaml
+#   * FATO is named as the airside resource and given the paper's 150 s slot
+#     (was an implicit 105 s = 45 occupancy + 60 separation, our own choice).
+#   * TLOF appears as its own resource: the touchdown square beside the FATO,
+#     occupied for seconds, then the aircraft taxis clear.
+#   * Every parking gate has its own charger, so n_chargers == n_gates. Charging
+#     therefore never queues separately -- it is inside the gate turnaround.
+#   * 2 FATOs per vertiport, as in the ICNS reference, and 6 TLOFs.
+#   * The corridor lane offset is stated here rather than inherited, so the
+#     two-lane structure is visible in the input.
+#
+# CAPACITY THIS IMPLIES, per vertiport (all ten identical for now):
+#   FATO      2 / 150 s      = 48.0 movements/h = 24.0 arrivals/h at a 50/50 split
+#   TLOF      6 / 45 s       = 480 /h    -- never binds, as intended
+#   gates     8 / 852 s      = 33.8 /h
+#   chargers  inside the gate turnaround, so not a separate ceiling
+#   -> the FATO binds at 24.0 arrivals/h, which is the point.
+#
+# WHY 8 GATES. With 2 FATOs the airside ceiling doubles to 24 arrivals/h, and at
+# the previous 4 gates the SURFACE would bind at 16.9/h instead -- the opposite
+# of the structure the reference vertiport has. 6 gates is the break-even; 8
+# keeps the airside clearly binding, matching the reference's FATO-poor,
+# gate-rich shape (it has 2 FATOs against 17 gates).
+name: Tennessee regional (V-HATT vertiport model, routed)
+
+defaults:
+  # --- airside ---
+  n_fato: 2                 # final approach and take-off areas, as in the reference
+  fato_slot_s: 150.0        # ICNS slot length, sized for approach uncertainty
+  n_tlof: 6                 # touchdown / lift-off squares beside the FATOs
+  tlof_occupancy_s: 45.0    # touchdown, shutdown, clear the square
+  # --- surface ---
+  n_gates: 8                # parking stands
+  n_chargers: 8             # EVERY gate has its own charger -> n_chargers == n_gates
+  n_taxiway: 1
+
+airspace:
+  # One operating band for spoke legs; the long trunk legs keep 1500 m, declared
+  # per route, because at 160 km the energy penalty of flying low is real. This
+  # is a deliberate departure from the paper's single low band.
+  alt_band_m: [300.0, 2000.0]
+  fl_base_m: 450.0
+  fl_step_m: 137.0
+  # Three cruise levels in total, split by the hemispheric rule (eastbound
+  # 450 / 724 m, westbound 587 m). Restored 2026-11-29 for the SciTech paper:
+  # it was set to 1 on 2026-10-20 (commit 6eb30e3) while testing a one-level
+  # configuration, which turned SDR's per-level en-route cap into a
+  # network-wide cap of 6 aircraft.
+  n_fl: 3
+  hold_alt_agl_m: 300.0
+  hold_layer_m: 137.0
+  # ONE level. The stack must clear the 450 m cruise base by the 137 m
+  # vertical minimum, so its top can sit no higher than 313 m; with the
+  # 300 m band floor as its base only a single level fits. Declaring 2 put
+  # the top at 437 m, 13 m under the cruise base -- a separation violation
+  # written into the configuration. The stack now tops out at 300 m, a
+  # 150 m clearance. A second level would need a 176 m base, below the
+  # declared band floor.
+  tma_capacity: 1
+  # TWO-LANE CORRIDOR. Each leg is flown 500 m right of the direct centreline, so
+  # an outbound and its return are 1000 m apart by construction. The ICNS airspace
+  # separates ingress from egress by ~200 ft at ~60 kt down a river; Tennessee is
+  # 112 kt over open country, so the lanes are wider.
+  corridor_offset_m: 500.0
+  lateral_separation: true
+  basis: >-
+    Vertiport model after Chen et al., ICNS 2024 (FATO slots, TLOF, parking
+    gates). Lane offset scaled from the ICNS 200 ft to 500 m for regional cruise
+    speed. Trunk altitude retained from the Tennessee two-tier design.
+
+vertiports:
+  TRI:
+    name: 'Tri-Cities Regional'
+    city: 'Bristol/Johnson/Kingsport'
+    lat: 36.4752
+    lon: -82.4074
+    kind: 'airport'
+  CHA:
+    name: 'Lovell Field'
+    city: 'Chattanooga'
+    lat: 35.0353
+    lon: -85.2038
+    kind: 'airport'
+  RZR:
+    name: 'Cleveland Rgnl Jetport'
+    city: 'Cleveland'
+    lat: 35.1899
+    lon: -84.8099
+    kind: 'airport'
+  0A9:
+    name: 'Elizabethton Muni'
+    city: 'Elizabethton'
+    lat: 36.3712
+    lon: -82.1733
+    kind: 'airport'
+  DKX:
+    name: 'Knoxville Downtown Is.'
+    city: 'Knoxville'
+    lat: 35.9637
+    lon: -83.8738
+    kind: 'airport'
+  MBT:
+    name: 'Murfreesboro Muni'
+    city: 'Murfreesboro'
+    lat: 35.8741
+    lon: -86.3797
+    kind: 'airport'
+  GKT:
+    name: 'Gatlinburg-Pigeon Forge'
+    city: 'Sevierville'
+    lat: 35.8579
+    lon: -83.5279
+    kind: 'airport'
+  M54:
+    name: 'Lebanon Muni'
+    city: 'Lebanon'
+    lat: 36.1822
+    lon: -86.3167
+    kind: 'airport'
+  MQY:
+    name: 'Smyrna Airport'
+    city: 'Smyrna'
+    lat: 36.009
+    lon: -86.5202
+    kind: 'airport'
+  THA:
+    name: 'Tullahoma Rgnl'
+    city: 'Tullahoma'
+    lat: 35.38
+    lon: -86.2463
+    kind: 'airport'
+
+fixes:
+  SYI:  {lat: 35.5620, lon: -86.4392, note: "Shelbyville VOR-DME"}
+  HCH:  {lat: 35.7810, lon: -84.9785, note: "Hinch Mountain VORTAC"}
+  VXV:  {lat: 35.9048, lon: -83.8947, note: "Volunteer VORTAC, Knoxville"}
+  SOT:  {lat: 35.7901, lon: -83.0524, note: "Snowbird VORTAC"}
+  # Design RNAV waypoint, not a published fix. The Nashville cluster has no
+  # navaid east of it -- the nearest candidates on the MQY-HCH line are the
+  # SKN and HEM NDBs, both 80 km too far east to serve as a terminal merge.
+  # Modern terminal transitions and RNAV T-routes are built on named RNAV
+  # waypoints exactly like this one, as are BATW/BATS/BATE in nyc.yaml.
+  STNES: {lat: 35.9500, lon: -86.1500, note: "Design RNAV fix over the Stones River: Nashville-area merge onto the trunk"}
+
+routes:
+  # Two structural rules, both learned the hard way on this network:
+  #
+  # 1. EVERY JUNCTION IS A ROUTE ENDPOINT. Path-finding chains routes end to
+  #    end, so a fix that is only INTERNAL to a route cannot be joined there.
+  #    Publishing the trunk as one piece, MQY-BNA-HCH-VXV, left 44 of 90 pairs
+  #    unroutable: Chattanooga reaches HCH, and Hinch Mountain sat mid-route.
+  #    The trunk is split at each VOR it crosses, which is also how an airway
+  #    system is published -- segment by segment between navaids.
+  #
+  # 2. WAYPOINTS MUST BE IN ALONG-TRACK ORDER. MQY (Smyrna) is east of BNA
+  #    (Nashville VORTAC), so MQY-BNA-HCH doubled back on itself: a 151 deg
+  #    junction turn, rejected. BNA-MQY-HCH is a 34 deg turn over the same
+  #    three fixes. The same error put HMV beyond TRI on the eastern trunk.
+  #
+  # ---- TRUNK, high tier (1500 m, inside the 2,200 ft-FL180 Victor band) ----
+  # MBT and M54 lie EAST of MQY, so routing their eastbound traffic back through
+  # Smyrna forced 140 deg and 123 deg reversals and stranded 36 pairs. All three
+  # fields instead merge at STNES, which is east of the cluster and on the trunk
+  # centreline, so every join is a 46 deg turn or less. Three routes converging
+  # on one fix is also exactly the merge resource the strategic layer meters.
+  #
+  # The Nashville, Chattanooga and Tri-Cities VORTACs (BNA, GQO, HMV) are NOT
+  # here. Each sits beside a vertiport cluster rather than between two of them,
+  # so a route to one is a stub: it extends the structure to a navaid and stops.
+  # All three were published at first and carried zero of the 90 O-D pairs --
+  # visible on the map as lines going nowhere. The structure rests on the four
+  # VORTACs that genuinely sit BETWEEN clusters (HCH, VXV, SOT, SYI) plus STNES.
+  - name: NashvilleMerge
+    waypoints: [MQY, STNES]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Smyrna east onto the trunk."
+  - name: LebanonMerge
+    waypoints: [M54, STNES]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Lebanon southeast onto the trunk."
+  - name: RutherfordMerge
+    waypoints: [MBT, STNES]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Murfreesboro east-northeast onto the trunk."
+  - name: Cumberland
+    waypoints: [STNES, HCH]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Stones River to Hinch Mountain, 105 km on the 099 radial: the main east-west segment."
+  - name: MidStateE
+    waypoints: [HCH, VXV]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Hinch Mountain to the Volunteer VORTAC at Knoxville."
+  - name: Appalachian
+    waypoints: [VXV, SOT, TRI]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Volunteer to Tri-Cities over the Smokies via the Snowbird VORTAC."
+  # GQO (Choo Choo VORTAC) sits SOUTH of Chattanooga, so threading the
+  # northbound route through it reversed 141 deg in mid-leg -- Chattanooga goes
+  # straight up the Sequatchie valley instead.
+  - name: Sequatchie
+    waypoints: [CHA, HCH]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Chattanooga north up the Sequatchie valley to the Hinch Mountain junction."
+  - name: Hiwassee
+    waypoints: [RZR, HCH]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Cleveland jetport up to Hinch Mountain."
+  # ---- LOCAL, low tier (450 m, below the 2,200 ft airway floor) ----
+  - name: KnoxSpur
+    waypoints: [VXV, DKX]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Volunteer VORTAC down to Knoxville Downtown Island."
+  - name: Smokies
+    waypoints: [DKX, GKT]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Knoxville to Gatlinburg-Pigeon Forge, along the foothills."
+  - name: Nashville
+    waypoints: [MQY, M54]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Smyrna to Lebanon, inside the Nashville terminal area."
+  - name: Rutherford
+    waypoints: [MQY, MBT]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Smyrna to Murfreesboro."
+  - name: Duck
+    waypoints: [MBT, SYI]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Murfreesboro down the Duck River to the Shelbyville VOR-DME."
+  - name: Highland
+    waypoints: [SYI, THA]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Shelbyville to Tullahoma."
+  # Southern cross-link. Without it the two southern clusters had no connection
+  # and Chattanooga-Tullahoma routed north to Hinch Mountain and back, a 2.71x
+  # detour. THA lies almost exactly on the SYI-CHA line (27 deg turn), so the
+  # southern chain SYI-THA-CHA is a natural leg rather than a contrived one.
+  - name: Plateau
+    waypoints: [THA, CHA]
+    cruise_alt_m: 1500.0
+    cruise_speed_kt: 112.0
+    note: "Tullahoma southeast across the Cumberland Plateau to Chattanooga."
+  - name: Ocoee
+    waypoints: [CHA, RZR]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Chattanooga to the Cleveland jetport."
+  - name: Watauga
+    waypoints: [TRI, 0A9]
+    cruise_alt_m: 450.0
+    cruise_speed_kt: 112.0
+    note: "Tri-Cities to Elizabethton."

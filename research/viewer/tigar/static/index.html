@@ -1,0 +1,387 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAMSim · Situation Display</title><link rel="stylesheet" href="/static/app.css">
+</head><body><div id="app">
+
+<div id="bar">
+  <div class="brand">RAM<em>SIM</em> · SITUATION DISPLAY</div>
+  <div class="clock" id="clock">T+00:00:00</div>
+  <div class="pill" id="pill">standby</div>
+  <div class="sp"></div>
+  <button class="go" id="play">▶ RUN</button><button id="pause">❚❚ HOLD</button>
+  <span style="color:var(--dim);font:11px var(--mono)" title="Wall-clock rate: how much simulated time passes per real second"><b id="spdv">480× real</b></span>
+  <input type="range" id="speed" min="0" max="100" step="1" value="75" style="width:116px"
+         title="Logarithmic, real time to 1 simulated hour per second">
+  <button id="fit">FIT</button>
+  <span class="vsw"><button class="sm on" id="v-scope">SCOPE</button><button
+        class="sm" id="v-veh" title="The OpenVSP geometry the aero table was swept from">VEHICLE</button></span>
+</div>
+
+<aside class="l">
+  <div class="tabs">
+    <div class="tab on" data-p="p-scn">Scenario</div>
+    <div class="tab" data-p="p-veh">Vehicle</div>
+    <div class="tab" data-p="p-sep">Deconfliction</div>
+  </div>
+
+  <div class="pane on" id="p-scn">
+    <div class="sec"><h3>Airspace</h3>
+      <select id="network"></select>
+      <div class="g2" style="margin-top:7px">
+        <div><label>Demand /h</label><input type="number" id="demand_per_h" value="130" step="10"></div>
+        <div><label>Window h</label><input type="number" id="duration_h" value="3" step="0.5"></div>
+      </div>
+      <div class="g2">
+        <div><label>Seed</label><input type="number" id="seed" value="5"></div>
+        <div><label>Initial SoC</label><input type="number" id="initial_soc" value="0.9" step="0.05"></div>
+      </div>
+      <button class="go sm" id="rebuild" style="width:100%;margin-top:10px">REBUILD SCENARIO</button>
+    </div>
+    <div class="sec"><h3>Filed schedule</h3>
+      <input type="file" id="schedfile" accept=".json,.csv" style="font-size:11px;padding:4px">
+      <div class="note" id="schednote">Generated demand. Import JSON or CSV with
+        departure_s, origin, destination, initial_soc.</div>
+      <button class="sm" id="clearsched" style="width:100%;margin-top:7px">USE GENERATED DEMAND</button>
+    </div>
+    <div class="sec"><h3>Wind</h3>
+      <div class="g2">
+        <div><label>Mean kt (0 = calm)</label><input type="number" id="wind_mean_kt" value="0" step="2"></div>
+        <div><label>From (deg, −1 any)</label><input type="number" id="wind_dir_deg" value="-1" step="10"></div>
+      </div>
+      <div class="g2">
+        <div><label>Turbulence</label><input type="number" id="wind_turbulence" value="0.12" step="0.02"></div>
+        <div><label>Wind seed</label><input type="number" id="wind_seed" value="0"></div>
+      </div>
+      <div class="row" style="margin-top:6px"><span class="k">1/7-power shear</span>
+        <input type="checkbox" id="wind_shear" checked></div>
+      <label>Headwind margin kt (sizing)</label>
+      <input type="number" id="headwind_margin_kt" value="0" step="1">
+      <div class="note">Mean is a <b>Weibull scale</b>: one realisation can sit well
+        either side of it. The drawn value is shown on the scope. A margin is a flat
+        penalty regardless of heading — right for sizing, wrong for operations.
+        Holding <b>does</b> feel wind: the pattern is ground-referenced, so bank
+        follows ground speed. The orbit-average burn barely moves (2.315 → 2.323
+        kWh/min at 35 kt); what wind costs the hold is time.</div>
+      <button class="go sm" id="rebuild3" style="width:100%;margin-top:9px">REBUILD SCENARIO</button>
+    </div>
+    <div class="sec"><h3>Terminal procedure</h3>
+      <div class="row"><span class="k">Terminal procedure</span>
+        <input type="checkbox" id="terminal_procedure" checked></div>
+      <label>IAF distance (m)</label>
+      <input type="number" id="iaf_dist_m" value="4000" step="500">
+      <div class="note">On (the paper's default), every vertiport gets an
+        <b>initial approach fix</b> 4 km out and <b>one final approach course</b>
+        flown in trail. Arrivals are metered from 16 km to a <b>slot</b> in a
+        holding pattern beside final, joining at gate <b>A</b> or <b>O</b> by
+        direction of arrival; slots (hollow = free, filled = taken, ringed = overflow
+        level) move round the pattern, and aircraft leave only from the
+        <b>exit window</b> (green). Departures leave perpendicular to final, below
+        163 m for 4 km. It removes nearly all losses of separation near vertiports
+        and costs throughput and arrival reserve (docs/TERMINAL_PROCEDURE.md).</div>
+      <button class="go sm" id="rebuild4" style="width:100%;margin-top:9px">REBUILD SCENARIO</button>
+    </div>
+    <div class="sec"><h3>Display</h3>
+      <label>Basemap</label><select id="basemap"></select>
+      <label>Target symbol</label><select id="symbol">
+        <option value="chevron">Chevron on track</option>
+        <option value="dot">Plain dot</option></select>
+      <div class="row" style="margin-top:7px"><span class="k">Navaids &amp; RNAV fixes</span><input type="checkbox" id="o_fixes" checked></div>
+      <div class="row"><span class="k">Terminal procedure</span><input type="checkbox" id="o_proc" checked></div>
+      <div class="row"><span class="k">Range rings</span><input type="checkbox" id="o_rings" checked></div>
+      <div class="row"><span class="k">Route structure</span><input type="checkbox" id="o_legs" checked></div>
+      <div class="row"><span class="k">History trails</span><input type="checkbox" id="o_trails" checked></div>
+      <div class="row"><span class="k">Data blocks</span><input type="checkbox" id="o_blocks" checked></div>
+      <div class="row"><span class="k">Velocity leaders</span><input type="checkbox" id="o_leaders" checked></div>
+    </div>
+  </div>
+
+  <div class="pane" id="p-veh">
+    <div class="sec"><h3>Airframe &amp; battery</h3>
+      <div class="g2">
+        <div><label>Pack kWh</label><input type="number" id="battery_kwh" value="257.4" step="6"></div>
+        <div><label>Cruise kt</label><input type="number" id="cruise_speed_kt" value="112" step="2"></div>
+      </div>
+      <div class="g2">
+        <div><label>Reserve min</label><input type="number" id="reserve_min" value="20" step="5"></div>
+        <div><label>Charger kW</label><input type="number" id="charger_kw" value="300" step="25"></div>
+      </div>
+      <button class="sm" id="reprobe" style="width:100%;margin-top:9px">RECOMPUTE MODELS</button>
+      <div class="note">These drive the model plots on the right. Press
+        <b>Rebuild scenario</b> to fly them.</div>
+    </div>
+    <div class="sec"><h3>Mission probe</h3>
+      <div class="g2">
+        <div><label>Leg km</label><input type="number" id="m_dist" value="120" step="10"></div>
+        <div><label>Hold s</label><input type="number" id="m_hold" value="0" step="30"></div>
+      </div>
+      <div id="m_sum" class="note"></div>
+    </div>
+  </div>
+
+  <div class="pane" id="p-sep">
+    <div class="sec"><h3>Separation minima</h3>
+      <div class="g2">
+        <div><label>Lateral m</label><input type="number" id="lateral_sep_m" value="600" step="50"></div>
+        <div><label>Vertical m</label><input type="number" id="vertical_sep_m" value="137" step="10"></div>
+      </div>
+    </div>
+    <div class="sec"><h3>Strategic layer</h3>
+      <select id="strategic">
+        <option value="rbs">Capacity-derived RBS slot scheduling</option>
+        <option value="terminal">State-based departure release</option>
+        <option value="scm2">Intersection ETA reservation</option>
+        <option value="none">None</option></select>
+      <label>Max ground delay (min)</label>
+      <input type="number" id="max_ground_delay_min" value="30" step="5">
+    </div>
+    <div class="sec"><h3>Tactical layer</h3>
+      <select id="tactical">
+        <option value="right-of-way">Right-of-way MVP</option>
+        <option value="bluesky">Cooperative MVP</option>
+        <option value="none">None</option></select>
+      <div class="g2">
+        <div><label>Lookahead s</label><input type="number" id="lookahead_s" value="180" step="30"></div>
+        <div><label>CPA horizon s</label><input type="number" id="tactical_horizon_s" value="60" step="10"></div>
+      </div>
+      <button class="go sm" id="rebuild2" style="width:100%;margin-top:10px">REBUILD SCENARIO</button>
+    </div>
+  </div>
+</aside>
+
+<div id="scope">
+  <canvas id="cv"></canvas>
+  <div class="ov" id="hint">drag pan · scroll zoom · click target</div>
+  <div class="ov" id="windbox" style="left:14px;bottom:44px;display:none">
+    <canvas id="windrose" width="96" height="96"
+            style="width:48px;height:48px;display:block"></canvas>
+    <div id="windtxt" style="color:#9FB0C4;margin-top:2px"></div>
+  </div>
+  <div class="ov" id="key"><b>Phase</b>
+    <div><i style="background:#5AA9E6"></i>climb</div>
+    <div><i style="background:#3FC1B0"></i>cruise</div>
+    <div><i style="background:#A78BFA"></i>descent</div>
+    <div><i style="background:#F0A857"></i>holding</div>
+    <div><i style="background:#5FD08A"></i>approach</div>
+    <div><i style="background:#EF6D6D"></i>SoC&nbsp;&lt;&nbsp;30%</div>
+    <b style="margin-top:8px">Chart symbols</b>
+    <div><span style="color:#96AAC8">&#9651;</span>&nbsp; RNAV fix</div>
+    <div><span style="color:#96AAC8">&#11043;</span>&nbsp; VOR / VORTAC</div>
+    <div><span style="color:#3FC1B0">&#9679;</span>&nbsp; vertiport</div>
+  </div>
+</div>
+
+<div id="vehicle">
+  <div class="ov" id="vhint">drag orbit · shift-drag pan · scroll zoom</div>
+  <div class="ov" id="vkey"><b>Role in the sweep</b>
+    <div><i style="background:#3FC1B0"></i>lifting — in the vortex lattice</div>
+    <div><i style="background:#5A7490"></i>body — parasite drag only</div>
+    <div><i style="background:#A78BFA"></i>rotor — our rotor model</div>
+    <div><i style="background:#44525F"></i>gear — excluded</div>
+    <div><i style="background:#F0A857"></i>control surface</div>
+  </div>
+  <div class="ov" id="vinc"></div>
+</div>
+
+<aside class="r">
+  <div class="tabs">
+    <div class="tab on" data-p="p-ops">Operations</div>
+    <div class="tab" data-p="p-vp">Vertiport</div>
+    <div class="tab" data-p="p-prb">Probe</div>
+    <div class="tab" data-p="p-mod">Models</div>
+    <div class="tab" data-p="p-geo">Geometry</div>
+    <div class="tab" data-p="p-saf">Safety</div>
+  </div>
+
+  <div class="pane on" id="p-ops">
+    <div id="errbox"></div>
+    <div class="sec"><h3>Traffic</h3>
+      <div class="row"><span class="k">Airborne</span><span class="v" id="s_air">0</span></div>
+      <div class="row"><span class="k">Filed</span><span class="v" id="s_filed">0</span></div>
+      <div class="row"><span class="k">Completed</span><span class="v" id="s_done">0</span></div>
+      <div class="row"><span class="k">Separation violations</span><span class="v" id="s_intr">0</span></div>
+      <div class="row"><span class="k">Resolutions flown</span><span class="v" id="s_res">0</span></div>
+      <div class="row"><span class="k">Mean airborne hold</span><span class="v" id="s_hold">0.0</span></div>
+      <div class="row"><span class="k">Mean ground delay</span><span class="v" id="s_gd">0.0</span></div>
+      <div class="row"><span class="k" title="Flights that held at all, and the mean among those -- the fleet mean above is diluted by the majority that never hold">Held / mean of those</span><span class="v" id="s_held">0</span></div>
+      <div class="row"><span class="k" title="Longest single hold so far, against how long the pattern can be flown from a full pack before the reserve line">Longest / endurance</span><span class="v" id="s_holdmax">0.0</span></div>
+      <div class="row"><span class="k" title="Mean energy burned in the pattern by a holding flight, and that as a share of the usable pack">Hold energy</span><span class="v" id="s_holdkwh">0.0</span></div>
+      <div class="row"><span class="k" title="Holders that ran out of discretionary energy and were forced down out of turn at the reserve line">Hold exhausted</span><span class="v" id="s_exh">0</span></div>
+    </div>
+    <div class="chartbox"><h4>Airborne &amp; holding</h4><canvas class="ch" id="c_air" data-h="96"></canvas></div>
+    <div class="chartbox"><h4>Cumulative violations</h4><canvas class="ch" id="c_int" data-h="96"></canvas></div>
+    <div class="sec" id="selbox" style="display:none"><h3>Selected target</h3>
+      <div class="row"><span class="k">Callsign</span><span class="v" id="d_cs">—</span></div>
+      <div class="row"><span class="k">Leg</span><span class="v" id="d_od">—</span></div>
+      <div class="row"><span class="k">Phase</span><span class="v" id="d_ph">—</span></div>
+      <div class="row"><span class="k">Altitude</span><span class="v" id="d_alt">—</span></div>
+      <div class="row"><span class="k">Ground speed</span><span class="v" id="d_gs">—</span></div>
+      <div class="row"><span class="k">Heading</span><span class="v" id="d_hdg">—</span></div>
+      <div class="row"><span class="k">Bank</span><span class="v" id="d_bank">—</span></div>
+      <div class="row"><span class="k">State of charge</span><span class="v" id="d_soc">—</span></div>
+      <div class="row"><span class="k">Shaft power</span><span class="v" id="d_kw">—</span></div>
+      <div class="row"><span class="k">Resolutions</span><span class="v" id="d_res">—</span></div>
+      <div class="row"><span class="k">Holding</span><span class="v" id="d_hold">—</span></div>
+      <div class="chartbox" style="padding-left:0;padding-right:0">
+        <h4>Target state of charge</h4><canvas class="ch" id="c_soc" data-h="90"></canvas></div>
+    </div>
+    <div class="sec"><h3>Flight strips <span style="color:var(--faint)">by energy</span></h3></div>
+    <div id="strips"></div>
+  </div>
+
+  <div class="pane" id="p-vp">
+    <div class="sec"><h3>Vertiports <span id="vp-n" style="color:var(--faint)"></span></h3>
+      <div class="note">Sorted by pressure: holding first, then inbound. Select one
+        to inspect its resources, stack and schedule. Clicking it on the scope
+        works too.</div></div>
+    <div id="vp-list"></div>
+    <div class="sec" id="vp-none"><div class="note">No vertiport selected.</div></div>
+    <div id="vp-body" style="display:none">
+      <div class="sec"><h3 id="vp-code">—</h3>
+        <div class="row"><span class="k">FATO acceptance</span><span class="v" id="vp-acc">—</span></div>
+        <div class="row"><span class="k">FATO free in</span><span class="v" id="vp-fato">—</span></div>
+        <div class="row"><span class="k">Parking gates</span><span class="v" id="vp-gates">—</span></div>
+        <div class="row"><span class="k">Chargers in use</span><span class="v" id="vp-chg">—</span></div>
+        <div class="row"><span class="k">TLOF stands</span><span class="v" id="vp-tlof">—</span></div>
+        <div class="row"><span class="k">Resident airframes</span><span class="v" id="vp-res">—</span></div>
+      </div>
+      <div class="sec"><h3>FATO slot ribbon</h3>
+        <canvas class="ch" id="vp-ribbon" data-h="76"></canvas>
+        <div class="note" id="vp-ribnote"></div>
+      </div>
+      <div class="sec"><h3>Holding stack <span id="vp-nh" style="color:var(--faint)"></span></h3>
+        <div class="note">Worked least-endurance first.</div></div>
+      <div id="vp-hold"></div>
+      <div class="sec"><h3>Inbound <span id="vp-ni" style="color:var(--faint)"></span></h3></div>
+      <div id="vp-in"></div>
+      <div class="sec"><h3>Outbound <span id="vp-no" style="color:var(--faint)"></span></h3>
+        <div class="note">CTD is the controlled departure the strategic layer assigned.</div></div>
+      <div id="vp-out"></div>
+    </div>
+  </div>
+
+  <div class="pane" id="p-prb">
+    <div class="sec"><h3>Live conflict pairs <span id="np" style="color:var(--faint)"></span></h3>
+      <div class="note">Pairs the detector projects to lose separation. Selecting one
+        freezes the tactical picture on the scope: the extrapolated tracks, the
+        protected zone, the miss at closest approach and the commanded change.</div>
+    </div>
+    <div id="pairs"></div>
+    <div class="sec" id="prbbox" style="display:none">
+      <h3>Encounter</h3>
+      <div class="row"><span class="k">Pair</span><span class="v" id="x_pair">—</span></div>
+      <div class="row"><span class="k">Geometry</span><span class="v" id="x_geom">—</span></div>
+      <div class="row"><span class="k">Time to CPA</span><span class="v" id="x_tcpa">—</span></div>
+      <div class="row"><span class="k">Miss at CPA</span><span class="v" id="x_dcpa">—</span></div>
+      <div class="row"><span class="k">Required lateral</span><span class="v" id="x_req">—</span></div>
+      <div class="row"><span class="k">Vertical gap</span><span class="v" id="x_dz">—</span></div>
+      <div class="note" id="x_rule"></div>
+
+      <h3 style="margin-top:14px">Right of way</h3>
+      <div class="row"><span class="k">Gives way</span><span class="v" id="x_giver">—</span></div>
+      <div class="row"><span class="k">Holds course</span><span class="v" id="x_holder">—</span></div>
+      <div class="row"><span class="k">Grace elapsed</span><span class="v" id="x_grace">—</span></div>
+
+      <h3 style="margin-top:14px">Commanded resolution</h3>
+      <div class="row"><span class="k">Protected zone</span><span class="v" id="x_pz">—</span></div>
+      <div class="row"><span class="k">&#916;v magnitude</span><span class="v" id="x_dv">—</span></div>
+      <div class="row"><span class="k">Heading</span><span class="v" id="x_hdg">—</span></div>
+      <div class="row"><span class="k">Ground speed</span><span class="v" id="x_gs">—</span></div>
+      <div class="row"><span class="k">Bank required</span><span class="v" id="x_bank">—</span></div>
+      <div class="note" id="x_note"></div>
+    </div>
+  </div>
+
+  <div class="pane" id="p-saf">
+    <div class="sec"><h3>Safety events <span style="color:var(--dim);font-weight:400" id="saf-n"></span></h3>
+      <div class="note">Every intrusion and reserve breach of the run so far, not
+        the counts: when, where, which aircraft, and how close. Click one to
+        centre the scope on it. Markers stay on the map so the pattern is
+        visible — they cluster where the problem is.</div>
+      <div class="row" style="margin-top:7px"><span class="k">Show markers on scope</span>
+        <input type="checkbox" id="o_safety" checked></div>
+      <div class="g2" style="margin-top:7px">
+        <button class="sm" id="saf-refresh">REFRESH</button>
+        <button class="sm" id="saf-csv">EXPORT CSV</button>
+      </div>
+      <div class="g2" style="margin-top:5px">
+        <button class="sm" id="saf-f-all">ALL</button>
+        <button class="sm" id="saf-f-int">INTRUSIONS</button>
+      </div>
+      <div class="g2" style="margin-top:5px">
+        <button class="sm" id="saf-f-res">RESERVE</button>
+        <button class="sm" id="saf-f-div">DIVERSIONS</button>
+      </div>
+      <div id="saf-list" style="margin-top:9px"><div class="empty">no events yet</div></div>
+    </div>
+  </div>
+
+  <div class="pane" id="p-mod">
+    <div class="chartbox"><h4>Shaft power vs airspeed</h4><canvas class="ch" id="c_pow" data-h="150"></canvas></div>
+    <div class="chartbox"><h4>Cruise power vs altitude</h4><canvas class="ch" id="c_alt" data-h="120"></canvas></div>
+    <div class="chartbox"><h4>Range vs departure SoC</h4><canvas class="ch" id="c_rng" data-h="120"></canvas></div>
+    <div class="chartbox"><h4>Charge time vs arrival SoC</h4><canvas class="ch" id="c_bat" data-h="120"></canvas></div>
+    <div class="sec"><h3>Vertiport ceilings</h3>
+      <div class="row"><span class="k">FATO acceptance</span><span class="v" id="b_fato">—</span></div>
+      <div class="row"><span class="k">Gate-limited</span><span class="v" id="b_gate">—</span></div>
+      <div class="row"><span class="k">Usable pack</span><span class="v" id="b_use">—</span></div>
+      <div class="row"><span class="k">Charge C-rate</span><span class="v" id="b_c">—</span></div>
+    </div>
+    <div class="chartbox"><h4>Mission power trace</h4><canvas class="ch" id="c_mis" data-h="150"></canvas></div>
+    <div class="chartbox"><h4>Mission altitude</h4><canvas class="ch" id="c_misalt" data-h="100"></canvas></div>
+  </div>
+
+  <div class="pane" id="p-geo">
+    <div class="sec"><h3>Geometry</h3>
+      <select id="g_model"></select>
+      <div id="g_prov" class="note" style="margin-top:7px"></div>
+      <div class="g2" style="margin-top:8px">
+        <button class="sm" id="g_fit">FIT VIEW</button>
+        <button class="sm" id="g_wire">WIREFRAME</button>
+      </div>
+      <div style="margin-top:9px" id="g_roles"></div>
+    </div>
+
+    <div class="sec"><h3>Propulsion tilt
+        <span style="color:var(--faint)">deg</span></h3>
+      <div class="chan"><label><span>airspeed &rarr; trim tilt</span>
+        <b id="gv_speed">&mdash;</b></label>
+        <input type="range" id="gs_speed" min="0" max="140" step="2" value="112"></div>
+      <div class="chan"><label><span>nacelle tilt</span><b id="gv_tilt">0&deg;</b></label>
+        <input type="range" id="gs_tilt" min="0" max="90" step="1" value="0"></div>
+      <div class="g2">
+        <button class="sm" data-tilt="0">CRUISE 0&deg;</button>
+        <button class="sm" data-tilt="90">VERTICAL 90&deg;</button>
+      </div>
+      <div id="g_regime" class="note"></div>
+      <div id="g_tiltnote" class="note"></div>
+    </div>
+
+    <div class="sec"><h3>Control channels
+        <span style="color:var(--faint)">deg</span></h3>
+      <div id="g_chan"></div>
+      <div class="note">Deflection is a <b>solver input</b>, not geometry: the
+        file has no hinged flap, so these rotate the tagged patch about the
+        hinge line fitted at export. The increments below come from the swept
+        derivatives, so they are linear and taken at one angle of attack.</div>
+      <div id="g_inc" style="margin-top:8px"></div>
+    </div>
+
+    <div class="sec"><h3>Swept aerodynamics</h3>
+      <div id="g_aero"><div class="empty">no table — run the sweep</div></div>
+    </div>
+
+    <div class="sec"><h3>Control derivatives <span style="color:var(--faint)">per rad</span></h3>
+      <div id="g_der"></div>
+    </div>
+
+    <div class="sec"><h3>Parasite drag buildup</h3>
+      <div id="g_pd"></div>
+      <div class="note">Wetted-area and form-factor buildup over the whole
+        aircraft, including the bodies the lattice leaves out. The lattice
+        cannot solve these components: see <code>ENVIRONMENT.md</code>.</div>
+    </div>
+  </div>
+</aside>
+</div>
+<script type="module" src="/static/js/app.js"></script>
+</body></html>

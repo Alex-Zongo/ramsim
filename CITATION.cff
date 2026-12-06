@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "ramsim: energy-coupled deconfliction simulator for regional air mobility"
+version: 0.2.0
+license: MIT
+repository-code: "https://github.com/Alex-Zongo/ramsim"
+url: "https://alexzongo.com/publication/regional-air-mobility-evtol-energy"
+authors:
+  - family-names: Zongo
+    given-names: Alex
+    affiliation: George Washington University
+preferred-citation:
+  type: conference-paper
+  title: "Energy-Coupled Assessment of Strategic and Tactical Deconfliction for Battery-Electric Regional Air Mobility"
+  authors:
+    - family-names: Zongo
+      given-names: Alex
+      affiliation: George Washington University
+    - family-names: Calderon Ochoa
+      given-names: Sergio
+      affiliation: Baylor University
+    - family-names: Nguyen
+      given-names: Anh-Duong
+      affiliation: New Mexico State University
+    - family-names: Tran
+      given-names: Son
+      affiliation: New Mexico State University
+    - family-names: Sun
+      given-names: Liang
+      affiliation: Baylor University
+    - family-names: Wei
+      given-names: Peng
+      affiliation: George Washington University
+  collection-title: "AIAA SciTech Forum"
+  year: 2027

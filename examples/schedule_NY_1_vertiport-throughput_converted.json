@@ -1,0 +1,1309 @@
+[
+ {
+  "agent_id": 0,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "NLI",
+    "destination": "LIMA",
+    "departure_time": 0,
+    "arrival_time": 33,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "LIMA",
+    "destination": "JFK",
+    "departure_time": 38,
+    "arrival_time": 56,
+    "people_transported": 4
+   },
+   {
+    "segment": 3,
+    "origin": "JFK",
+    "destination": "REP",
+    "departure_time": 59,
+    "arrival_time": 69,
+    "people_transported": 2
+   },
+   {
+    "segment": 4,
+    "origin": "REP",
+    "destination": "LIMA",
+    "departure_time": 71,
+    "arrival_time": 80,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "LIMA",
+    "destination": "NLI",
+    "departure_time": 87,
+    "arrival_time": 114,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "NLI",
+    "destination": "DTM",
+    "departure_time": 115,
+    "arrival_time": 119,
+    "people_transported": 4
+   },
+   {
+    "segment": 7,
+    "origin": "DTM",
+    "destination": "NLI",
+    "departure_time": 120,
+    "arrival_time": 143,
+    "people_transported": 3
+   },
+   {
+    "segment": 8,
+    "origin": "NLI",
+    "destination": "DTM",
+    "departure_time": 156,
+    "arrival_time": 160,
+    "people_transported": 4
+   },
+   {
+    "segment": 9,
+    "origin": "DTM",
+    "destination": "LGR",
+    "departure_time": 175,
+    "arrival_time": 179,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 1,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "LIMA",
+    "destination": "JFK",
+    "departure_time": 0,
+    "arrival_time": 33,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "JFK",
+    "destination": "DTM",
+    "departure_time": 70,
+    "arrival_time": 76,
+    "people_transported": 4
+   },
+   {
+    "segment": 3,
+    "origin": "DTM",
+    "destination": "LGR",
+    "departure_time": 78,
+    "arrival_time": 82,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "LGR",
+    "destination": "LIMA",
+    "departure_time": 105,
+    "arrival_time": 145,
+    "people_transported": 3
+   },
+   {
+    "segment": 5,
+    "origin": "LIMA",
+    "destination": "REP",
+    "departure_time": 160,
+    "arrival_time": 170,
+    "people_transported": 2
+   }
+  ]
+ },
+ {
+  "agent_id": 2,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "NLI",
+    "destination": "REP",
+    "departure_time": 15,
+    "arrival_time": 39,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "REP",
+    "destination": "NLI",
+    "departure_time": 85,
+    "arrival_time": 127,
+    "people_transported": 4
+   },
+   {
+    "segment": 3,
+    "origin": "NLI",
+    "destination": "JFK",
+    "departure_time": 130,
+    "arrival_time": 142,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "JFK",
+    "destination": "LGR",
+    "departure_time": 144,
+    "arrival_time": 149,
+    "people_transported": 1
+   },
+   {
+    "segment": 5,
+    "origin": "LGR",
+    "destination": "DTM",
+    "departure_time": 160,
+    "arrival_time": 176,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 3,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "REP",
+    "destination": "NLI",
+    "departure_time": 56,
+    "arrival_time": 112,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "NLI",
+    "destination": "TTB",
+    "departure_time": 114,
+    "arrival_time": 120,
+    "people_transported": 0
+   },
+   {
+    "segment": 3,
+    "origin": "TTB",
+    "destination": "DTM",
+    "departure_time": 123,
+    "arrival_time": 128,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "DTM",
+    "destination": "NLI",
+    "departure_time": 130,
+    "arrival_time": 134,
+    "people_transported": 2
+   },
+   {
+    "segment": 5,
+    "origin": "NLI",
+    "destination": "LIMA",
+    "departure_time": 141,
+    "arrival_time": 170,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 4,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "LIMA",
+    "destination": "JFK",
+    "departure_time": 0,
+    "arrival_time": 18,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "JFK",
+    "destination": "LGR",
+    "departure_time": 40,
+    "arrival_time": 45,
+    "people_transported": 0
+   },
+   {
+    "segment": 3,
+    "origin": "LGR",
+    "destination": "REP",
+    "departure_time": 48,
+    "arrival_time": 60,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "REP",
+    "destination": "LGR",
+    "departure_time": 75,
+    "arrival_time": 87,
+    "people_transported": 0
+   },
+   {
+    "segment": 5,
+    "origin": "LGR",
+    "destination": "DTM",
+    "departure_time": 94,
+    "arrival_time": 99,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "DTM",
+    "destination": "LIMA",
+    "departure_time": 105,
+    "arrival_time": 134,
+    "people_transported": 0
+   },
+   {
+    "segment": 7,
+    "origin": "LIMA",
+    "destination": "NLI",
+    "departure_time": 141,
+    "arrival_time": 174,
+    "people_transported": 4
+   },
+   {
+    "segment": 8,
+    "origin": "NLI",
+    "destination": "DTM",
+    "departure_time": 176,
+    "arrival_time": 180,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 5,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "REP",
+    "destination": "LGR",
+    "departure_time": 0,
+    "arrival_time": 24,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "LGR",
+    "destination": "JFK",
+    "departure_time": 71,
+    "arrival_time": 94,
+    "people_transported": 2
+   },
+   {
+    "segment": 3,
+    "origin": "JFK",
+    "destination": "TTB",
+    "departure_time": 133,
+    "arrival_time": 150,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "TTB",
+    "destination": "LGR",
+    "departure_time": 165,
+    "arrival_time": 173,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 6,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "DTM",
+    "destination": "LGR",
+    "departure_time": 8,
+    "arrival_time": 48,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "LGR",
+    "destination": "DTM",
+    "departure_time": 70,
+    "arrival_time": 74,
+    "people_transported": 4
+   },
+   {
+    "segment": 3,
+    "origin": "DTM",
+    "destination": "JFK",
+    "departure_time": 83,
+    "arrival_time": 97,
+    "people_transported": 0
+   },
+   {
+    "segment": 4,
+    "origin": "JFK",
+    "destination": "LGR",
+    "departure_time": 112,
+    "arrival_time": 117,
+    "people_transported": 0
+   },
+   {
+    "segment": 5,
+    "origin": "LGR",
+    "destination": "TTB",
+    "departure_time": 120,
+    "arrival_time": 135,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "TTB",
+    "destination": "DTM",
+    "departure_time": 141,
+    "arrival_time": 146,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 7,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "JFK",
+    "destination": "TTB",
+    "departure_time": 0,
+    "arrival_time": 10,
+    "people_transported": 2
+   },
+   {
+    "segment": 2,
+    "origin": "TTB",
+    "destination": "LGR",
+    "departure_time": 25,
+    "arrival_time": 97,
+    "people_transported": 1
+   },
+   {
+    "segment": 3,
+    "origin": "LGR",
+    "destination": "DTM",
+    "departure_time": 100,
+    "arrival_time": 104,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 8,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "DTM",
+    "destination": "LGR",
+    "departure_time": 0,
+    "arrival_time": 4,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "LGR",
+    "destination": "TTB",
+    "departure_time": 6,
+    "arrival_time": 11,
+    "people_transported": 0
+   },
+   {
+    "segment": 3,
+    "origin": "TTB",
+    "destination": "NLI",
+    "departure_time": 13,
+    "arrival_time": 19,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "NLI",
+    "destination": "LIMA",
+    "departure_time": 26,
+    "arrival_time": 53,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "LIMA",
+    "destination": "DTM",
+    "departure_time": 60,
+    "arrival_time": 83,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "DTM",
+    "destination": "LIMA",
+    "departure_time": 89,
+    "arrival_time": 112,
+    "people_transported": 0
+   },
+   {
+    "segment": 7,
+    "origin": "LIMA",
+    "destination": "LGR",
+    "departure_time": 117,
+    "arrival_time": 137,
+    "people_transported": 4
+   },
+   {
+    "segment": 8,
+    "origin": "LGR",
+    "destination": "DTM",
+    "departure_time": 143,
+    "arrival_time": 147,
+    "people_transported": 4
+   },
+   {
+    "segment": 9,
+    "origin": "DTM",
+    "destination": "TTB",
+    "departure_time": 149,
+    "arrival_time": 154,
+    "people_transported": 4
+   },
+   {
+    "segment": 10,
+    "origin": "TTB",
+    "destination": "DTM",
+    "departure_time": 156,
+    "arrival_time": 161,
+    "people_transported": 4
+   },
+   {
+    "segment": 11,
+    "origin": "DTM",
+    "destination": "JFK",
+    "departure_time": 164,
+    "arrival_time": 180,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 9,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "JFK",
+    "destination": "TTB",
+    "departure_time": 0,
+    "arrival_time": 12,
+    "people_transported": 0
+   },
+   {
+    "segment": 2,
+    "origin": "TTB",
+    "destination": "REP",
+    "departure_time": 21,
+    "arrival_time": 41,
+    "people_transported": 4
+   },
+   {
+    "segment": 3,
+    "origin": "REP",
+    "destination": "JFK",
+    "departure_time": 55,
+    "arrival_time": 89,
+    "people_transported": 0
+   },
+   {
+    "segment": 4,
+    "origin": "JFK",
+    "destination": "DTM",
+    "departure_time": 101,
+    "arrival_time": 113,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "DTM",
+    "destination": "LGR",
+    "departure_time": 114,
+    "arrival_time": 158,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "LGR",
+    "destination": "NLI",
+    "departure_time": 160,
+    "arrival_time": 179,
+    "people_transported": 2
+   }
+  ]
+ },
+ {
+  "agent_id": 10,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "REP",
+    "destination": "TTB",
+    "departure_time": 0,
+    "arrival_time": 61,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "TTB",
+    "destination": "LIMA",
+    "departure_time": 70,
+    "arrival_time": 94,
+    "people_transported": 4
+   },
+   {
+    "segment": 3,
+    "origin": "LIMA",
+    "destination": "REP",
+    "departure_time": 96,
+    "arrival_time": 108,
+    "people_transported": 1
+   },
+   {
+    "segment": 4,
+    "origin": "REP",
+    "destination": "LIMA",
+    "departure_time": 111,
+    "arrival_time": 125,
+    "people_transported": 2
+   },
+   {
+    "segment": 5,
+    "origin": "LIMA",
+    "destination": "JFK",
+    "departure_time": 130,
+    "arrival_time": 157,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "JFK",
+    "destination": "NLI",
+    "departure_time": 160,
+    "arrival_time": 170,
+    "people_transported": 4
+   },
+   {
+    "segment": 7,
+    "origin": "NLI",
+    "destination": "LGR",
+    "departure_time": 172,
+    "arrival_time": 180,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 11,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "JFK",
+    "destination": "TTB",
+    "departure_time": 0,
+    "arrival_time": 45,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "TTB",
+    "destination": "LGR",
+    "departure_time": 49,
+    "arrival_time": 67,
+    "people_transported": 4
+   },
+   {
+    "segment": 3,
+    "origin": "LGR",
+    "destination": "REP",
+    "departure_time": 82,
+    "arrival_time": 96,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "REP",
+    "destination": "DTM",
+    "departure_time": 100,
+    "arrival_time": 115,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "DTM",
+    "destination": "REP",
+    "departure_time": 134,
+    "arrival_time": 150,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "REP",
+    "destination": "JFK",
+    "departure_time": 155,
+    "arrival_time": 165,
+    "people_transported": 4
+   },
+   {
+    "segment": 7,
+    "origin": "JFK",
+    "destination": "DTM",
+    "departure_time": 172,
+    "arrival_time": 178,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 12,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "NLI",
+    "destination": "LGR",
+    "departure_time": 0,
+    "arrival_time": 67,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "LGR",
+    "destination": "TTB",
+    "departure_time": 89,
+    "arrival_time": 94,
+    "people_transported": 4
+   },
+   {
+    "segment": 3,
+    "origin": "TTB",
+    "destination": "JFK",
+    "departure_time": 101,
+    "arrival_time": 111,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "JFK",
+    "destination": "LIMA",
+    "departure_time": 116,
+    "arrival_time": 151,
+    "people_transported": 0
+   },
+   {
+    "segment": 5,
+    "origin": "LIMA",
+    "destination": "DTM",
+    "departure_time": 157,
+    "arrival_time": 180,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 13,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "NLI",
+    "destination": "LGR",
+    "departure_time": 0,
+    "arrival_time": 39,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "LGR",
+    "destination": "TTB",
+    "departure_time": 109,
+    "arrival_time": 125,
+    "people_transported": 0
+   },
+   {
+    "segment": 3,
+    "origin": "TTB",
+    "destination": "DTM",
+    "departure_time": 127,
+    "arrival_time": 135,
+    "people_transported": 0
+   },
+   {
+    "segment": 4,
+    "origin": "DTM",
+    "destination": "TTB",
+    "departure_time": 150,
+    "arrival_time": 171,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "TTB",
+    "destination": "LGR",
+    "departure_time": 173,
+    "arrival_time": 178,
+    "people_transported": 3
+   }
+  ]
+ },
+ {
+  "agent_id": 14,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "LGR",
+    "destination": "LIMA",
+    "departure_time": 3,
+    "arrival_time": 23,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "LIMA",
+    "destination": "DTM",
+    "departure_time": 29,
+    "arrival_time": 52,
+    "people_transported": 0
+   },
+   {
+    "segment": 3,
+    "origin": "DTM",
+    "destination": "REP",
+    "departure_time": 56,
+    "arrival_time": 86,
+    "people_transported": 1
+   },
+   {
+    "segment": 4,
+    "origin": "REP",
+    "destination": "JFK",
+    "departure_time": 89,
+    "arrival_time": 99,
+    "people_transported": 2
+   },
+   {
+    "segment": 5,
+    "origin": "JFK",
+    "destination": "LIMA",
+    "departure_time": 129,
+    "arrival_time": 147,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "LIMA",
+    "destination": "REP",
+    "departure_time": 154,
+    "arrival_time": 162,
+    "people_transported": 0
+   },
+   {
+    "segment": 7,
+    "origin": "REP",
+    "destination": "JFK",
+    "departure_time": 165,
+    "arrival_time": 180,
+    "people_transported": 3
+   }
+  ]
+ },
+ {
+  "agent_id": 15,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "DTM",
+    "destination": "JFK",
+    "departure_time": 0,
+    "arrival_time": 15,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "JFK",
+    "destination": "REP",
+    "departure_time": 40,
+    "arrival_time": 72,
+    "people_transported": 0
+   },
+   {
+    "segment": 3,
+    "origin": "REP",
+    "destination": "LGR",
+    "departure_time": 101,
+    "arrival_time": 113,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "LGR",
+    "destination": "JFK",
+    "departure_time": 130,
+    "arrival_time": 135,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "JFK",
+    "destination": "NLI",
+    "departure_time": 139,
+    "arrival_time": 158,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "NLI",
+    "destination": "TTB",
+    "departure_time": 164,
+    "arrival_time": 170,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 16,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "LIMA",
+    "destination": "DTM",
+    "departure_time": 0,
+    "arrival_time": 32,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "DTM",
+    "destination": "TTB",
+    "departure_time": 40,
+    "arrival_time": 55,
+    "people_transported": 4
+   },
+   {
+    "segment": 3,
+    "origin": "TTB",
+    "destination": "LIMA",
+    "departure_time": 62,
+    "arrival_time": 86,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "LIMA",
+    "destination": "DTM",
+    "departure_time": 97,
+    "arrival_time": 129,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "DTM",
+    "destination": "LIMA",
+    "departure_time": 143,
+    "arrival_time": 166,
+    "people_transported": 3
+   }
+  ]
+ },
+ {
+  "agent_id": 17,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "LGR",
+    "destination": "JFK",
+    "departure_time": 0,
+    "arrival_time": 5,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "JFK",
+    "destination": "LGR",
+    "departure_time": 15,
+    "arrival_time": 49,
+    "people_transported": 0
+   },
+   {
+    "segment": 3,
+    "origin": "LGR",
+    "destination": "NLI",
+    "departure_time": 128,
+    "arrival_time": 136,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "NLI",
+    "destination": "REP",
+    "departure_time": 146,
+    "arrival_time": 165,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "REP",
+    "destination": "LGR",
+    "departure_time": 168,
+    "arrival_time": 180,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 18,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "REP",
+    "destination": "NLI",
+    "departure_time": 0,
+    "arrival_time": 19,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "NLI",
+    "destination": "TTB",
+    "departure_time": 21,
+    "arrival_time": 27,
+    "people_transported": 0
+   },
+   {
+    "segment": 3,
+    "origin": "TTB",
+    "destination": "DTM",
+    "departure_time": 29,
+    "arrival_time": 34,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "DTM",
+    "destination": "REP",
+    "departure_time": 38,
+    "arrival_time": 53,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "REP",
+    "destination": "LIMA",
+    "departure_time": 68,
+    "arrival_time": 76,
+    "people_transported": 1
+   },
+   {
+    "segment": 6,
+    "origin": "LIMA",
+    "destination": "TTB",
+    "departure_time": 82,
+    "arrival_time": 108,
+    "people_transported": 4
+   },
+   {
+    "segment": 7,
+    "origin": "TTB",
+    "destination": "JFK",
+    "departure_time": 111,
+    "arrival_time": 124,
+    "people_transported": 4
+   },
+   {
+    "segment": 8,
+    "origin": "JFK",
+    "destination": "TTB",
+    "departure_time": 127,
+    "arrival_time": 140,
+    "people_transported": 4
+   },
+   {
+    "segment": 9,
+    "origin": "TTB",
+    "destination": "NLI",
+    "departure_time": 142,
+    "arrival_time": 149,
+    "people_transported": 4
+   },
+   {
+    "segment": 10,
+    "origin": "NLI",
+    "destination": "TTB",
+    "departure_time": 151,
+    "arrival_time": 157,
+    "people_transported": 0
+   },
+   {
+    "segment": 11,
+    "origin": "TTB",
+    "destination": "REP",
+    "departure_time": 161,
+    "arrival_time": 178,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 19,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "DTM",
+    "destination": "LGR",
+    "departure_time": 0,
+    "arrival_time": 34,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "LGR",
+    "destination": "REP",
+    "departure_time": 79,
+    "arrival_time": 93,
+    "people_transported": 2
+   },
+   {
+    "segment": 3,
+    "origin": "REP",
+    "destination": "TTB",
+    "departure_time": 105,
+    "arrival_time": 123,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "TTB",
+    "destination": "JFK",
+    "departure_time": 138,
+    "arrival_time": 150,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "JFK",
+    "destination": "LGR",
+    "departure_time": 154,
+    "arrival_time": 162,
+    "people_transported": 0
+   },
+   {
+    "segment": 6,
+    "origin": "LGR",
+    "destination": "REP",
+    "departure_time": 165,
+    "arrival_time": 180,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 20,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "LIMA",
+    "destination": "DTM",
+    "departure_time": 0,
+    "arrival_time": 23,
+    "people_transported": 4
+   },
+   {
+    "segment": 2,
+    "origin": "DTM",
+    "destination": "TTB",
+    "departure_time": 25,
+    "arrival_time": 40,
+    "people_transported": 4
+   },
+   {
+    "segment": 3,
+    "origin": "TTB",
+    "destination": "DTM",
+    "departure_time": 44,
+    "arrival_time": 49,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "DTM",
+    "destination": "LGR",
+    "departure_time": 50,
+    "arrival_time": 63,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "LGR",
+    "destination": "REP",
+    "departure_time": 102,
+    "arrival_time": 121,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "REP",
+    "destination": "LGR",
+    "departure_time": 124,
+    "arrival_time": 136,
+    "people_transported": 4
+   },
+   {
+    "segment": 7,
+    "origin": "LGR",
+    "destination": "JFK",
+    "departure_time": 145,
+    "arrival_time": 154,
+    "people_transported": 4
+   },
+   {
+    "segment": 8,
+    "origin": "JFK",
+    "destination": "REP",
+    "departure_time": 169,
+    "arrival_time": 180,
+    "people_transported": 3
+   }
+  ]
+ },
+ {
+  "agent_id": 21,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "LIMA",
+    "destination": "REP",
+    "departure_time": 0,
+    "arrival_time": 8,
+    "people_transported": 2
+   },
+   {
+    "segment": 2,
+    "origin": "REP",
+    "destination": "LGR",
+    "departure_time": 11,
+    "arrival_time": 23,
+    "people_transported": 4
+   },
+   {
+    "segment": 3,
+    "origin": "LGR",
+    "destination": "TTB",
+    "departure_time": 25,
+    "arrival_time": 30,
+    "people_transported": 0
+   },
+   {
+    "segment": 4,
+    "origin": "TTB",
+    "destination": "LIMA",
+    "departure_time": 40,
+    "arrival_time": 66,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "LIMA",
+    "destination": "TTB",
+    "departure_time": 72,
+    "arrival_time": 96,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "TTB",
+    "destination": "JFK",
+    "departure_time": 99,
+    "arrival_time": 109,
+    "people_transported": 4
+   },
+   {
+    "segment": 7,
+    "origin": "JFK",
+    "destination": "LIMA",
+    "departure_time": 114,
+    "arrival_time": 132,
+    "people_transported": 3
+   },
+   {
+    "segment": 8,
+    "origin": "LIMA",
+    "destination": "DTM",
+    "departure_time": 138,
+    "arrival_time": 163,
+    "people_transported": 4
+   },
+   {
+    "segment": 9,
+    "origin": "DTM",
+    "destination": "JFK",
+    "departure_time": 165,
+    "arrival_time": 172,
+    "people_transported": 4
+   }
+  ]
+ },
+ {
+  "agent_id": 22,
+  "segments": [
+   {
+    "segment": 1,
+    "origin": "NLI",
+    "destination": "REP",
+    "departure_time": 0,
+    "arrival_time": 19,
+    "people_transported": 3
+   },
+   {
+    "segment": 2,
+    "origin": "REP",
+    "destination": "DTM",
+    "departure_time": 40,
+    "arrival_time": 66,
+    "people_transported": 1
+   },
+   {
+    "segment": 3,
+    "origin": "DTM",
+    "destination": "TTB",
+    "departure_time": 68,
+    "arrival_time": 83,
+    "people_transported": 4
+   },
+   {
+    "segment": 4,
+    "origin": "TTB",
+    "destination": "NLI",
+    "departure_time": 85,
+    "arrival_time": 91,
+    "people_transported": 4
+   },
+   {
+    "segment": 5,
+    "origin": "NLI",
+    "destination": "LGR",
+    "departure_time": 96,
+    "arrival_time": 117,
+    "people_transported": 4
+   },
+   {
+    "segment": 6,
+    "origin": "LGR",
+    "destination": "NLI",
+    "departure_time": 134,
+    "arrival_time": 161,
+    "people_transported": 4
+   }
+  ]
+ }
+]

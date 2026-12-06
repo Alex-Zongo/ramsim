@@ -1,0 +1,156 @@
+# ---------------------------------------------------------------------------
+# What belongs in version control
+# ---------------------------------------------------------------------------
+# Everything that is SOURCE stays tracked -- including work in progress. What we
+# exclude is (a) generated output, (b) environments, (c) files too large for git.
+# Note this is NOT the same filter as "what ships in the package": the wheel is
+# controlled by pyproject.toml, so research code can be tracked without being
+# installed.
+
+# environments / caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# OS noise
+.DS_Store
+
+# ---------------------------------------------------------------------------
+# Generated simulation output (regenerable from source + config)
+# ---------------------------------------------------------------------------
+out_*/
+eval_*/
+results/
+# ADS-B pulls: large, and reproducible from opensky_ingest.py given credentials
+aircraftDatabase.csv
+
+# ---------------------------------------------------------------------------
+# Too large for git (regenerate with viewer3d.py --render)
+# ---------------------------------------------------------------------------
+*.gif
+*.mp4
+
+# ---------------------------------------------------------------------------
+# LaTeX build artifacts -- keep the .tex/.dat sources and the rendered figures
+# ---------------------------------------------------------------------------
+*.aux
+*.log
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# ---------------------------------------------------------------------------
+# Presentation figures -- NOT published. docs/tikz holds the TikZ sources, their
+# .dat inputs and the rendered .pdf/.png. These are presentation and reporting
+# material rather than source for the simulator, and no document in docs/ links
+# to them, so nothing in the published repo depends on them.
+#
+# REGENERATING. The generated figures rebuild from research/figures/*.py; their
+# .dat inputs come from research/sweeps/*.py, some of which run for tens of
+# minutes. The HAND-WRITTEN sources (fig_strategic, fig_energy_gate{,_nyc},
+# fig_ops_levers, fig_sensitivity_*, fig_4a_*, fig_deconfliction_architecture,
+# fig_io_pipeline, fig_mvp_tuning) have no generator -- keep a copy outside the
+# repo. They remain in git history up to the untracking commit.
+# ---------------------------------------------------------------------------
+docs/tikz/
+
+# ---------------------------------------------------------------------------
+# NOT ignored, deliberately (these were excluded before and should not be):
+#   docs/                     -- CONTRACT.md is what other teams read first
+#   networks/*.yaml           -- network definitions are configuration, not output
+#   schedule_sample_tn_1.json -- the reference instance the contract points at
+# ---------------------------------------------------------------------------
+
+# Generated validation/evaluation figures at the repo root. Regenerate with
+# `plot_v2_validation.py` / `evaluate.py`. Figures that BELONG to a document
+# (docs/**) stay tracked; these are loose outputs referenced by nothing.
+/*.png
+
+# ---------------------------------------------------------------------------
+# Reporting deliverables -- quarterly reports and slide decks. These are
+# programme documents rather than source for the simulator, and the repo is
+# headed for GitHub, so they stay local. They remain on disk; only git ignores
+# them. (Technical content that belongs with the code lives in
+# PARAMETERS_AND_ASSUMPTIONS.md and docs/CONTRACT.md instead.)
+# ---------------------------------------------------------------------------
+ULI_*
+*.pptx
+*.docx
+
+# build artifacts
+build/
+dist/
+*.egg-info/
+
+# ---------------------------------------------------------------------------
+# Personal working notes -- drafts, editorial passes, and diagram sources kept
+# locally. Nothing in src/ or docs/CONTRACT.md depends on these.
+# ---------------------------------------------------------------------------
+model_notes*.md
+flowcharts.drawio
+INPUTS_OUTPUTS.md
+DECONFLICTION_FLOW.md
+power_model_spec.md
+power_model_spec.pdf
+
+# The research narrative behind the parameter values. The PUBLIC reference that
+# ships with the package is docs/ASSUMPTIONS.md; these are the author's working
+# versions, with the exploration and rejected paths that led to those values.
+PARAMETERS_AND_ASSUMPTIONS.md
+SIMULATION_DESIGN.md
+
+# Personal study notes on external papers.
+docs/PAPER_VHATT_EXPLAINED.md
+
+# Raw ADS-B pulls (research/ingest/adsb_validate.py). Hundreds of MB of OpenSky
+# position reports, re-fetchable from the cache commands in docs/AIRSPACE_DESIGN.md
+# section 7. The derived figure is committed; the raw scans are not.
+research/ingest/adsb/*.parquet
+
+# Simulator OUTPUT. Regenerable by `ramsim run --out <dir>`; large, and stale
+# the moment the simulator changes. research/figures/_results.py tells you
+# which command rebuilds the one a figure script wants.
+results_*/
+
+# Internal working notes, not part of what the integrated team needs to run or
+# understand the package: presentation scaffolding, quarterly drafts, and the
+# running list of results awaiting a re-run.
+STALE_RESULTS.md
+docs/PRESENTATION_OUTLINE.md
+docs/ULI_Quarterly_Q3_draft.md
+docs/PAPER_VHATT_EXPLAINED.md
+
+# Figure status index: presentation support, not part of the package.
+docs/FIGURE_STATUS.md
+
+# ---------------------------------------------------------------------------
+# Generated outputs are never committed (2026-12-06): figures, TikZ/pgfplots
+# data, tables, PDFs and sweep results are rebuilt from the scripts.
+# Model INPUTS stay tracked: src/ramsim/data/ (networks, leg-energy tables).
+# ---------------------------------------------------------------------------
+*.pdf
+docs/tikz/
+docs/tables/
+docs/proc/
+research/figures/data/
+research/figures/tikz_proc/
+research/sweeps/out/
+research/docs/terminal_procedure_anim/*.json
+research/docs/procedure_figures_review/
+research/ingest/pilot_results/
+tmp/
+output/
+build/
+
+# ---------------------------------------------------------------------------
+# Kept local: paper drafts, the writing brief for the editor, the manuscript,
+# and internal process notes.
+# ---------------------------------------------------------------------------
+docs/PAPER_SCITECH*.md
+docs/pearl/
+docs/HANDOFF_VEHICLE.md
+docs/BASELINE_COMPARISON.md
+docs/TN_VERTIPORT_DESIGN.md
+tests/GOLDEN_CHANGELOG.md

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal procedure, animated</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: an engineer's explainer; precise, calm, every rule stated with its number.
+IDEA: an instrument approach plate: plan view above, profile view below, flown live by the simulation's own traffic.
+PICTURE: the selected vertiport plan view: slotted holding pattern with its slots moving, gates, exit window, IAF and final, aircraft flying it; profile beneath; landing order beside.
+COLOUR and TYPE: chart paper white (night: cockpit display dark); aeronautical magenta for final; one hue per procedure stage. Barlow Condensed labels, Barlow text.
+LAYOUT: title and IAF definition, controls, plate plus queue panel, the sequence as legend cards, all ten vertiports as small multiples, numbers.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf8,#0c1116);--panel:light-dark(#ffffff,#121a22);--ink:light-dark(#16181b,#e6ebf0);
+--ink2:light-dark(#4a5058,#a3adb8);--ink3:light-dark(#7a818a,#6f7a86);--rule:light-dark(#d9dcd6,#24303b);
+--grid:light-dark(#eceee8,#18222c);--terr:light-dark(#f1f2ec,#0f161d);
+--s0:light-dark(#0f8a6c,#34d399);--s1:light-dark(#9aa0a8,#5b6672);--s3:light-dark(#2563eb,#60a5fa);
+--s4:light-dark(#b07f00,#facc15);--s5:light-dark(#e2560b,#fb923c);--s6:light-dark(#7c3aed,#a78bfa);
+--s7:light-dark(#c8157a,#f472b6);--los:light-dark(#d10f1f,#ff4d5e);--acc:var(--s7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.lab{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;margin:0 0 12px;text-wrap:balance;font-weight:700}
+h2{font-size:30px;line-height:1.1;margin:0 0 10px;font-weight:700;text-wrap:balance}
+h3{font-size:20px;margin:0 0 4px;font-weight:600}
+p{margin:0 0 10px;max-width:70ch}
+.band{padding:clamp(22px,3.4vw,48px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+.top{border-top:6px solid var(--ink)}
+.lede{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:end}
+.iaf{border-left:4px solid var(--s7);padding:4px 0 4px 14px;color:var(--ink2)}
+.iaf b{color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:18px 0 12px;padding:10px 0;border-block:1px solid var(--rule)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--rule)}.seg button:last-child{border-right:0}
+button,select{font:500 15px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer}
+.seg button{border-radius:0}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--s3);outline-offset:2px}
+#play{min-width:92px;font-weight:600}
+.time{font:600 22px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{flex:1 1 220px;accent-color:var(--s7);min-height:40px}
+.plate{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;position:relative}
+.fig{position:relative}.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#planF{aspect-ratio:1.18/1;min-height:360px}
+#profF{height:250px}
+#netF{height:170px}
+.cap{position:absolute;left:12px;top:8px;font:600 15px "Barlow Condensed",sans-serif;color:var(--ink2);pointer-events:none}
+.side{display:flex;flex-direction:column;gap:16px}
+.q{padding:12px 14px;max-height:520px;overflow:auto}
+.q h3 span{color:var(--ink3);font-weight:500}
+.q ol,.q ul{list-style:none;margin:6px 0 12px;padding:0}
+.q li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:2px 8px;align-items:baseline;padding:5px 4px;border-bottom:1px solid var(--grid);font-size:14px;cursor:pointer;border-radius:4px}
+.q li:hover,.q li.on{background:var(--grid)}
+.q li .sw{width:11px;height:11px;border-radius:50%;align-self:center}
+.q li small{grid-column:2/4;color:var(--ink2);font-size:13px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.bad{font:600 12px Barlow,sans-serif;padding:1px 6px;border-radius:4px;background:var(--los);color:#fff;margin-left:4px;white-space:nowrap}
+.empty{color:var(--ink3);font-size:14px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:6px;white-space:nowrap;display:none;z-index:3}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;color:var(--ink2);margin-top:10px}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.seq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:16px}
+.st{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;border-top:5px solid var(--c)}
+.st .alt{font:600 15px "Barlow Condensed",sans-serif;color:var(--ink2)}
+.st p{font-size:15px;margin:4px 0 0}
+.mult{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px}
+.mc{background:var(--panel);border:1px solid var(--rule);border-radius:10px;cursor:pointer;padding:0;text-align:left;min-height:0;font:inherit;color:inherit}
+.mc[aria-pressed=true]{outline:3px solid var(--s7);outline-offset:-1px;background:var(--panel);color:var(--ink)}
+.mc .fig{aspect-ratio:1/1}
+.mc div.l{display:flex;justify-content:space-between;padding:4px 10px 8px;font-size:13px;color:var(--ink2)}
+.mc div.l b{font:700 17px "Barlow Condensed",sans-serif;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font:600 15px "Barlow Condensed",sans-serif;color:var(--ink2);vertical-align:bottom}
+.scroll{overflow-x:auto}
+.foot{color:var(--ink2);font-size:14px}
+.foot code{font-size:13px}
+details summary{cursor:pointer;font-weight:600}
+@media(max-width:980px){.plate{grid-template-columns:minmax(0,1fr)}.lede{grid-template-columns:minmax(0,1fr)}.q{max-height:none}}
+@media(max-width:700px){.mult{grid-template-columns:repeat(2,minmax(0,1fr))}#planF{aspect-ratio:1/1.05}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <div class="lede">
+    <div>
+      <h1>Coordinated terminal arrivals and departures at each vertiport</h1>
+      <p>Simulated traffic over 90 minutes of a 130 flights/h demand period on the ten-vertiport Tennessee network with the point-to-point design (AIAA SciTech 2027). Each eVTOL is shown where the simulation placed it and coloured by its stage in the terminal procedure; the small rings moving around each holding pattern are the holding positions. Select a vertiport on the network map or below.</p>
+    </div>
+    <p class="iaf"><b>IAF, the initial approach fix:</b> the one point, 4 km from the vertiport, where every arrival starts its final approach. Each vertiport has one, on the side facing the other vertiports. The holding pattern sits beside final, beyond the IAF. Arrivals are timed into free slots on it, and a holder leaves only from the pattern's inbound leg, which points at the IAF, so the order is set in the pattern and aircraft leave it one at a time.</p>
+  </div>
+  <div class="ctl" role="group" aria-label="Playback">
+    <button id="play" type="button">Pause</button>
+    <span class="time" id="clock">2:00:00</span>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Time in the window">
+    <span class="seg" role="group" aria-label="Speed" id="speed">
+      <button type="button" data-v="15">15×</button><button type="button" data-v="30" aria-pressed="true">30×</button><button type="button" data-v="60">60×</button><button type="button" data-v="120">120×</button>
+    </span>
+    <span class="seg" role="group" aria-label="Scheduler" id="strat">
+      <button type="button" data-v="rbs" aria-pressed="true">CD-RBS (busy)</button><button type="button" data-v="terminal">SDR</button>
+    </span>
+    <span class="seg" role="group" aria-label="Procedure" id="proc">
+      <button type="button" data-v="proc" aria-pressed="true">Coordinated procedure</button><button type="button" data-v="base">Simplified reference</button>
+    </span>
+    <button id="demo" type="button">Follow one arrival</button>
+  </div>
+  <div class="plate">
+    <div class="side">
+      <div class="card"><div class="fig" id="planF"><canvas id="plan"></canvas><span class="cap" id="planCap"></span></div><div class="tip" id="tip"></div></div>
+      <div class="card"><div class="fig" id="profF"><canvas id="prof"></canvas><span class="cap">Profile along the approach axis: altitude [m] against distance from the pad [km]</span></div></div>
+    </div>
+    <div class="side">
+      <div class="card q" id="queue" aria-live="off"></div>
+      <div class="card"><div class="fig" id="netF"><canvas id="net"></canvas><span class="cap">Network: select a vertiport</span></div></div>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>The sequence, stage by stage</h2>
+  <p>Colours are the stage the simulation has each aircraft in, read every 8 s (aircraft move smoothly between samples). Separation inside the procedure comes from its design and its timing, not from manoeuvres: holders sit in slots 900 m apart, joiners are timed to meet a free slot, the approach is spaced in time. The tactical layer still resolves everything else, and gives way to aircraft flying the procedure.</p>
+  <div class="seq" id="seq"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>All ten vertiports, same moment</h2>
+  <p>North up, each to the same scale. The same procedure at each, turned to face the network: pattern and IAF toward the other vertiports, departures off to the side away from the pattern. Select one to put it in the plate above.</p>
+  <div class="mult" id="mult"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Effects of coordinated terminal arrivals and departures</h2>
+  <p>Simplified reference → coordinated terminal procedure, 130 flights/h, means over ten simulation seeds. The coordinated terminal procedure substantially reduced separation violations near vertiports across all evaluated strategic conflict-management strategies and both airspace designs. With capacity-derived ration-by-schedule (CD-RBS), this reduction came with lower throughput and more arrivals below the required energy reserve. State-based departure release (SDR) and its intersection-time-constrained variant (IER) produced less airborne holding and fewer arrivals below reserve, but served substantially less demand.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Mean per run</th><th>P2P SDR</th><th>P2P IER</th><th>P2P CD-RBS</th><th>Str. SDR</th><th>Str. IER</th><th>Str. CD-RBS</th></tr></thead>
+    <tbody>
+      <tr><td>Served [%]</td><td>28.4 → 28.2</td><td>28.4 → 28.0</td><td>86.0 → 75.6</td><td>34.2 → 32.2</td><td>34.9 → 32.4</td><td>70.9 → 67.0</td></tr>
+      <tr><td>Losses of separation</td><td>21.2 → 0.5</td><td>19.4 → 0.4</td><td>161.1 → 6.1</td><td>40.4 → 2.5</td><td>43.8 → 2.4</td><td>155.3 → 16.9</td></tr>
+      <tr><td>… within 4 km of a vertiport</td><td>21.1 → 0</td><td>19.2 → 0</td><td>156.2 → 0</td><td>37.5 → 0.1</td><td>39.8 → 0.1</td><td>135.7 → 0.7</td></tr>
+      <tr><td>Holding [min/flight]</td><td>0.0 → 0.2</td><td>0.0 → 0.2</td><td>1.4 → 3.0</td><td>0.2 → 0.4</td><td>0.2 → 0.4</td><td>2.0 → 2.6</td></tr>
+      <tr><td>Arrivals below reserve [%]</td><td>0.0 → 0.3</td><td>0.0 → 0.3</td><td>1.9 → 9.0</td><td>0.0 → 0.8</td><td>0.0 → 0.5</td><td>2.0 → 7.6</td></tr>
+      <tr><td>Flights reaching reserve while holding</td><td>0 → 0.2</td><td>0 → 0.3</td><td>6.9 → 38.2</td><td>0.1 → 0.6</td><td>0 → 0.4</td><td>6.8 → 27.1</td></tr>
+      <tr><td>FATO double-bookings</td><td>0 → 0</td><td>0 → 0</td><td>3.5 → 0</td><td>0 → 0</td><td>0 → 0</td><td>3.8 → 0</td></tr>
+    </tbody>
+  </table></div>
+  <p class="foot" style="margin-top:12px">Under CD-RBS, most remaining LoS pairs occur 4–20 km from the nearest vertiport, where arrivals converge toward their terminal entry points. SDR: state-based departure release; IER: intersection ETA reservation (a variant of SDR); CD-RBS: capacity-derived ration-by-schedule.</p>
+  <details class="foot" style="margin-top:14px"><summary>How this page was made</summary>
+    <p>Traffic recorded from the simulator by <code>research/figures/make_procedure_animation.py</code> in the <a href="https://github.com/Alex-Zongo/ramsim">ramsim repository</a> (Tennessee point-to-point network, 130 flights/h, 6 h, time step 4 s, right-of-way MVP tactical layer, next-generation battery, demand realization 5), sampled every 8 s from 2:00 to 3:30. The geometry is the simulation's own (pattern, slots, gates, protected area), and slot positions are computed from the same formula. Losses of separation are the simulation's intrusion events, shown for 45 s where they began. Table: ten demand realizations, reproduced by <code>research/sweeps/run_scenario_seeds10.sh</code>. P2P: point-to-point; Str.: structured routes.</p>
+  </details>
+</div></section>
+
+<script>
+{
+const ST=[
+ {n:'Departure',alt:'under 163 m to 4 km',t:'Lifts off and leaves sideways, perpendicular to final on the side away from the pattern. After 1.2 km it turns on course once that course clears the pattern and final, or once it is a vertical minimum above the holders. It lifts off only if it will be 1.5 km out before any approaching aircraft gets that close.'},
+ {n:'En route',alt:'cruise 450, 587 or 724 m',t:'Flies its leg; the tactical layer resolves conflicts.'},
+ {n:'En route descent',alt:'',t:''},
+ {n:'Terminal arrival, metered',alt:'cruise level → 300 m at the pre-point',t:'16 km out it is given a free slot and a gate: A (inbound leg) from the network side, O (outbound leg) from behind or abeam. It flies round the protected area to the gate’s pre-point at the speed that meets its slot there, descending late, then 2.4 km in line with the leg. Within 3 km of the pre-point its slot timing separates it; before that it is ordinary traffic.'},
+ {n:'Holding, in a slot',alt:'300 m',t:'11 slots move round the pattern at holding speed, 900 m apart; a holder sits in one and moves with it, so holders never close on each other. A lap is 3.4 min. An arrival cleared on arrival at gate A goes straight down the inbound leg and out.'},
+ {n:'Overflow level',alt:'437 m',t:'Used only when no 300 m slot can be met in time. The holder steps down into the slot below it once that is free, never over the exit window.'},
+ {n:'Leaving the pattern',alt:'300 m → 160 m',t:'A cleared holder leaves only from the inbound leg, which points at the pad: a 13 to 30 degree turn toward the IAF, descending to 160 m. Cleared means a FATO and a gate are free, everything ahead will be down before it is within 660 m of the pad, and no departure will still be within 1.5 km.'},
+ {n:'Final approach',alt:'160 m → 30 m → pad',t:'Inbound from the IAF on the final course: a glide path that reaches 30 m where it must start to slow, a level deceleration, then the vertical descent onto the FATO.'}];
+const SHOW=[0,3,4,5,6,7];
+const files={};let D=null,G=null,T=7200,playing=true,speed=30,sel='MBT',follow=null,last=performance.now();
+const $=id=>document.getElementById(id);
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+let C={};const readC=()=>{C={bg:css('--panel'),ink:css('--ink'),ink2:css('--ink2'),ink3:css('--ink3'),rule:css('--rule'),grid:css('--grid'),los:css('--los'),s:[0,1,1,3,4,5,6,7].map(i=>css('--s'+i))}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hms=t=>{t=Math.round(t);return Math.floor(t/3600)+':'+String(Math.floor(t%3600/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+
+// ---------- the simulation's pattern geometry (same formulas as _cpose) ----------
+function cpose(c,s){const {Ux,Win,R,Lg}=c,P=c.Pl;s=((s%P)+P)%P;
+  if(s<Lg)return [Ux+Lg-s,Win];
+  if(s<Lg+Math.PI*R){const th=(s-Lg)/R;return [Ux-R*Math.sin(th),Win+R-R*Math.cos(th)]}
+  if(s<2*Lg+Math.PI*R)return [Ux+(s-Lg-Math.PI*R),Win+2*R];
+  const th=(s-2*Lg-Math.PI*R)/R;return [Ux+Lg+R*Math.sin(th),Win+R+R*Math.cos(th)]}
+const xy=(n,u,w)=>[n.x+u*n.eu[0]+w*n.ew[0],n.y+u*n.eu[1]+w*n.ew[1]];
+const uw=(n,x,y)=>{const rx=x-n.x,ry=y-n.y;return [rx*n.eu[0]+ry*n.eu[1],rx*n.ew[0]+ry*n.ew[1]]};
+const slotS=(c,k,t)=>((G.params.hold_v*t+k*c.dS)%c.Pl+c.Pl)%c.Pl;
+
+function prep(d){
+  const u=d.unit_xy_m;d.nodes.forEach(n=>{n.x*=u;n.y*=u;if(n.iaf)n.iaf=n.iaf.map(v=>v*u)});
+  d.N=Object.fromEntries(d.nodes.map(n=>[n.code,n]));
+  d.T=d.frames.map(f=>f[0]);d.M=[];d.tr={};
+  d.frames.forEach(([t,rows])=>{const m=new Map();for(const r of rows){const o={fid:r[0],x:r[1]*u,y:r[2]*u,z:r[3],s:r[4],soc:r[5],fl:r[6],k:r[7],lv:r[8],gate:r[9],fx:r[10]};m.set(r[0],o);(d.tr[r[0]]||(d.tr[r[0]]=[])).push([t,o.x,o.y,o.z,o.s])}d.M.push(m)});
+  d.los.forEach(l=>{l[1]*=u;l[2]*=u});
+  d.landed=Object.entries(d.flights).filter(([k,v])=>v[4]!=null&&v[4]>=d.t0&&v[4]<=d.t1).map(([k,v])=>({fid:+k,code:v[3],t:v[4],o:v[0]}));
+  return d}
+async function load(k){if(files[k])return files[k];$('planCap').textContent='Loading traffic…';
+  const r=await fetch('tn_vhatt_'+k+'_s5.json');const d=prep(await r.json());files[k]=d;return d}
+
+function frameIdx(t){const a=D.T;let lo=0,hi=a.length-1;if(t<=a[0])return 0;if(t>=a[hi])return hi;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m]<=t)lo=m;else hi=m}return lo}
+function state(){
+  const i=frameIdx(T),j=Math.min(i+1,D.T.length-1),a=j>i?Math.max(0,Math.min(1,(T-D.T[i])/(D.T[j]-D.T[i]))):0,out=[];
+  for(const [fid,p] of D.M[i]){const q=D.M[j].get(fid);
+    if(!q){if(a<.5)out.push({...p,h:null});continue}
+    const o={...(a<.5?p:q),x:p.x+(q.x-p.x)*a,y:p.y+(q.y-p.y)*a,z:p.z+(q.z-p.z)*a,h:Math.atan2(q.y-p.y,q.x-p.x),mv:Math.hypot(q.x-p.x,q.y-p.y)};
+    // holders ride their slot exactly: place them on it
+    if(D.procedure&&(o.s===4||o.s===5)&&o.k>=0){const n=D.N[meta(fid)[3]];if(n&&n.car){const s=slotS(n.car,o.k,T),[uu,ww]=cpose(n.car,s),s2=slotS(n.car,o.k,T+2),[u2,w2]=cpose(n.car,s2);[o.x,o.y]=xy(n,uu,ww);const [x2,y2]=xy(n,u2,w2);o.h=Math.atan2(y2-o.y,x2-o.x);o.mv=99}}
+    out.push(o)}
+  return out}
+const meta=f=>D.flights[f]||['?','?',0,'?',null];
+
+function setup(cv){const r=cv.getBoundingClientRect(),dp=devicePixelRatio||1;
+  if(cv.width!==Math.round(r.width*dp)||cv.height!==Math.round(r.height*dp)){cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp)}
+  const c=cv.getContext('2d');c.setTransform(dp,0,0,dp,0,0);c.clearRect(0,0,r.width,r.height);return [c,r.width,r.height]}
+function arrow(c,x,y,a,len,col){c.save();c.translate(x,y);c.rotate(a);c.fillStyle=col;c.beginPath();c.moveTo(len,0);c.lineTo(-len*.6,len*.55);c.lineTo(-len*.6,-len*.55);c.closePath();c.fill();c.restore()}
+function label(c,txt,x,y,col,al='left',sz=13){c.font=`600 ${sz}px "Barlow Condensed",sans-serif`;c.textAlign=al;c.textBaseline='middle';c.lineWidth=4;c.strokeStyle=C.bg;c.strokeText(txt,x,y);c.fillStyle=col;c.fillText(txt,x,y)}
+function nodeView(n,W,H,pad){const g=G.N[n.code];let pts=[[n.x-4500,n.y-4500],[n.x+4500,n.y+4500]];
+  if(g&&g.car){const r=g.rect;for(const [u,w] of [[r[0],r[2]],[r[1],r[2]],[r[1],r[3]],[r[0],r[3]],[g.gates.A.pre[0]+800,g.car.Win]])pts.push(xy(g,u,w))}
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs)-900,x1=Math.max(...xs)+900,y0=Math.min(...ys)-900,y1=Math.max(...ys)+900;
+  const s=Math.min((W-2*pad)/(x1-x0),(H-2*pad)/(y1-y0)),cx=(x0+x1)/2,cy=(y0+y1)/2;return {s,f:(x,y)=>[W/2+(x-cx)*s,H/2-(y-cy)*s]}}
+
+function drawGeom(c,n,v,big,occ){
+  const g=G.N[n.code],P=G.params,[px,py]=v.f(n.x,n.y),proc=D.procedure;
+  const circ=(r,dash,col,w=1)=>{c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(px,py,r*v.s,0,7);c.stroke();c.setLineDash([])};
+  const L=(pts,col,w,dash=[])=>{c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=w;c.beginPath();pts.forEach(([u,ww],i)=>{const [x,y]=v.f(...xy(g,u,ww));i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();c.setLineDash([])};
+  if(proc&&g.car){const cz=g.car,r=g.rect;
+    // protected area
+    c.globalAlpha=.06;c.fillStyle=C.s[4];c.beginPath();[[r[0],r[2]],[r[1],r[2]],[r[1],r[3]],[r[0],r[3]]].forEach(([u,w],i)=>{const [x,y]=v.f(...xy(g,u,w));i?c.lineTo(x,y):c.moveTo(x,y)});c.closePath();c.fill();c.globalAlpha=1;
+    if(big)L([[r[0],r[2]],[r[1],r[2]],[r[1],r[3]],[r[0],r[3]],[r[0],r[2]]],C.ink3,1,[2,4]);
+    circ(P.iaf_m,[2,4],C.s[0]);if(big)circ(P.interlock_m,[],C.rule,1);
+    // departure course: perpendicular, away from the pattern
+    const dl=P.dep_turn_m;L([[0,0],[0,-dl]],C.s[0],big?2.5:1.5,[5,4]);
+    if(big){const [a,b]=v.f(...xy(g,0,-dl)),[a0,b0]=v.f(...xy(g,0,-dl+10));arrow(c,a,b,Math.atan2(b-b0,a-a0),7,C.s[0])}
+    // join legs
+    for(const k of ['A','O']){const gt=g.gates[k];L([gt.pre,gt.gate],C.s[3],big?2:1.2,[4,3])}
+    // pattern
+    const ring=[];for(let i=0;i<=120;i++)ring.push(cpose(cz,cz.Pl*i/120));L(ring,C.s[4],big?3:1.6);
+    // exit window (inbound leg) and the way out to the IAF
+    L([[cz.Ux+cz.Lg,cz.Win],[cz.Ux,cz.Win]],C.s[6],big?5:2.5);
+    L([[cz.Ux+cz.Lg*.5,cz.Win],[P.iaf_m,0]],C.s[6],big?1.5:1,[3,3]);
+    // final
+    const [ix,iy]=v.f(...g.iaf);c.strokeStyle=C.s[7];c.lineWidth=big?4:2;c.beginPath();c.moveTo(ix,iy);c.lineTo(px,py);c.stroke();
+    if(big)arrow(c,(ix+px)/2,(iy+py)/2,Math.atan2(py-iy,px-ix),8,C.s[7]);
+    const tri=(x,y,r,col)=>{c.fillStyle=col;c.strokeStyle=C.bg;c.lineWidth=2;c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r*.9,y+r*.6);c.lineTo(x-r*.9,y+r*.6);c.closePath();c.stroke();c.fill()};
+    tri(ix,iy,big?8:5,C.s[7]);
+    // slots, moving
+    for(let k=0;k<cz.N;k++){const [u,w]=cpose(cz,slotS(cz,k,T)),[x,y]=v.f(...xy(g,u,w)),o=occ&&occ[k]||0;
+      c.strokeStyle=C.s[4];c.lineWidth=big?1.5:1;c.beginPath();c.arc(x,y,big?(o&2?9:7):3,0,7);c.stroke();if(big&&o&2){c.beginPath();c.arc(x,y,12,0,7);c.stroke()}}
+    if(big){
+      const lab=(u,w,txt,col,du=0,dw=0,al='left')=>{const [x,y]=v.f(...xy(g,u,w)),[x2,y2]=v.f(...xy(g,u+du,w+dw));label(c,txt,x2,y2,col,al)};
+      const gA=g.gates.A,gO=g.gates.O,sq=(u,w,col)=>{const [x,y]=v.f(...xy(g,u,w));c.fillStyle=col;c.fillRect(x-5,y-5,10,10)};
+      sq(...gA.gate,C.s[3]);sq(...gO.gate,C.s[3]);
+      for(const p of [gA.pre,gO.pre]){const [x,y]=v.f(...xy(g,...p));c.strokeStyle=C.s[3];c.lineWidth=2;c.beginPath();c.arc(x,y,5,0,7);c.stroke()}
+      lab(...gA.gate,'gate A',C.s[3],0,-700,'center');lab(...gA.pre,'pre-point A',C.s[3],600,-500);
+      lab(...gO.gate,'gate O',C.s[3],0,800,'center');lab(...gO.pre,'pre-point O',C.s[3],-300,700,'center');
+      lab(cz.Ux+cz.Lg/2,cz.Win,'exit window',C.s[6],0,-650,'center');
+      lab(P.iaf_m,0,'IAF 4 km, 160 m',C.s[7],-200,-700,'center');
+      lab(cz.Ux+cz.Lg+cz.R,cz.Win+cz.R,'pattern 300 m',C.s[4],900,0);
+      lab(P.iaf_m*.45,0,'final',C.s[7],0,-450,'center');
+      lab(0,-dl,'departures',C.s[0],0,-500,'center');
+      lab(r[1],r[3],'protected area',C.ink3,-100,450,'right');
+    }
+  }else{circ(6000,[6,5],C.rule)}
+  c.fillStyle=C.ink;c.beginPath();c.arc(px,py,big?6:3.5,0,7);c.fill();
+  if(big)label(c,n.code,px-10,py+14,C.ink,'right',17)}
+
+function drawAc(c,list,v,big,rel){
+  for(const a of list){if(rel&&!rel(a))continue;
+    const [x,y]=v.f(a.x,a.y),col=C.s[a.s],r=big?6:3.2;
+    if(a.fl&1){c.strokeStyle=C.los;c.lineWidth=2;c.beginPath();c.arc(x,y,r+5,0,7);c.stroke()}
+    if(big&&a.h!=null&&a.mv>20){c.save();c.translate(x,y);c.rotate(-a.h);c.fillStyle=col;c.strokeStyle=C.bg;c.lineWidth=1.5;c.beginPath();c.moveTo(r+3,0);c.lineTo(-r,r*.85);c.lineTo(-r*.4,0);c.lineTo(-r,-r*.85);c.closePath();c.stroke();c.fill();c.restore()}
+    else{c.fillStyle=col;c.strokeStyle=C.bg;c.lineWidth=1.2;c.beginPath();c.arc(x,y,r*.8,0,7);c.fill();c.stroke()}
+    if(a.fid===follow){c.strokeStyle=C.ink;c.lineWidth=2;c.beginPath();c.arc(x,y,r+8,0,7);c.stroke();if(big)label(c,'#'+a.fid+' '+Math.round(a.z)+' m',x+14,y,C.ink,'left',14)}}}
+function drawLos(c,v,box){for(const l of D.los){if(l[0]>T+4||l[0]<T-45)continue;const [x,y]=v.f(l[1],l[2]);if(box&&(x<0||y<0||x>box[0]||y>box[1]))continue;
+  const k=1-(T-l[0])/45;c.strokeStyle=C.los;c.globalAlpha=Math.max(.25,k);c.lineWidth=2.5;c.beginPath();c.moveTo(x-6,y-6);c.lineTo(x+6,y+6);c.moveTo(x+6,y-6);c.lineTo(x-6,y+6);c.stroke();c.beginPath();c.arc(x,y,10+8*(1-k),0,7);c.stroke();c.globalAlpha=1}}
+function occOf(S,code){const o={};for(const a of S)if((a.s===4||a.s===5||a.s===3)&&a.k>=0&&meta(a.fid)[3]===code)o[a.k]=(o[a.k]||0)|(a.lv>0?2:1);return o}
+
+let planV=null,lastS=[];
+const near=(n,a,r)=>Math.hypot(a.x-n.x,a.y-n.y)<r;
+function drawPlan(S){
+  const [c,W,H]=setup($('plan')),n=D.N[sel],v=planV=nodeView(n,W,H,22);
+  c.fillStyle=C.bg;c.fillRect(0,0,W,H);
+  drawGeom(c,n,v,true,occOf(S,sel));
+  for(const a of S){if(!near(n,a,18000))continue;const tr=D.tr[a.fid];if(!tr)continue;
+    c.lineWidth=a.fid===follow?2.5:1.3;c.globalAlpha=a.fid===follow?.9:.4;let first=true;c.beginPath();
+    for(const p of tr){if(p[0]>T)break;if(p[0]<T-(a.fid===follow?3600:120))continue;if(p[4]===4||p[4]===5)continue;const [x,y]=v.f(p[1],p[2]);c.strokeStyle=C.s[p[4]];first?c.moveTo(x,y):c.lineTo(x,y);first=false}
+    if(!first)c.lineTo(...v.f(a.x,a.y));c.stroke();c.globalAlpha=1}
+  drawAc(c,S,v,true,a=>near(n,a,18000));drawLos(c,v,[W,H]);
+  const L=2000*v.s;c.strokeStyle=C.ink2;c.lineWidth=2;c.beginPath();c.moveTo(16,H-18);c.lineTo(16+L,H-18);c.moveTo(16,H-23);c.lineTo(16,H-13);c.moveTo(16+L,H-23);c.lineTo(16+L,H-13);c.stroke();label(c,'2 km',16+L+8,H-18,C.ink2);
+  arrow(c,W-22,34,-Math.PI/2,8,C.ink2);label(c,'N',W-22,52,C.ink2,'center');
+  if(!D.procedure)label(c,'No procedure: arrivals fly straight in and hold over the vertiport (6 km ring for scale)',16,H-44,C.ink2,'left',14);
+  $('planCap').textContent=sel+(D.procedure?' — plan view, north up':' — simplified reference')}
+
+function drawProf(S){
+  const [c,W,H]=setup($('prof')),n=D.N[sel],g=G.N[sel],P=G.params,cz=g.car;
+  const L=48,R=12,Tp=50,B=30,u0=-5,u1=11.5,zmax=760;
+  const fx=u=>L+(u-u0)/(u1-u0)*(W-L-R),fz=z=>H-B-z/zmax*(H-B-Tp);
+  c.fillStyle=C.bg;c.fillRect(0,0,W,H);
+  c.font='500 12px Barlow,sans-serif';c.fillStyle=C.ink3;c.textBaseline='middle';
+  for(let z=0;z<=700;z+=100){c.strokeStyle=C.grid;c.lineWidth=1;c.beginPath();c.moveTo(L,fz(z));c.lineTo(W-R,fz(z));c.stroke();c.textAlign='right';c.fillText(z,L-6,fz(z))}
+  c.textAlign='center';for(let u=-4;u<=10;u+=2)c.fillText(u,fx(u),H-B+14);
+  const hl=(z,col,txt,dash=[],x0=u0,x1=u1,al='left',w=1.6)=>{c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash);c.beginPath();c.moveTo(fx(x0),fz(z));c.lineTo(fx(x1),fz(z));c.stroke();c.setLineDash([]);if(txt)label(c,txt,al==='left'?fx(x0)+4:fx(x1)-4,fz(z)-9,col,al,12)};
+  [450,587,724].forEach(z=>hl(z,C.rule,'',[1,3]));label(c,'cruise levels',fx(u0)+4,fz(724)-9,C.ink3,'left',12);
+  if(D.procedure){const k=1/1000;
+    hl(P.hold_alt_m,C.s[4],'pattern 300 m',[],(cz.Ux-cz.R)*k,(cz.Ux+cz.Lg+cz.R)*k,'right',3);
+    hl(P.hold_alt_m+P.sep_vert_m,C.s[5],'overflow 437 m',[4,3],(cz.Ux-cz.R)*k,(cz.Ux+cz.Lg+cz.R)*k,'right');
+    hl(P.hold_alt_m,C.s[6],'',[],cz.Ux*k,(cz.Ux+cz.Lg)*k,'left',5);
+    c.strokeStyle=C.s[6];c.lineWidth=1.5;c.setLineDash([3,3]);c.beginPath();c.moveTo(fx(cz.Ux*k),fz(300));c.lineTo(fx(4),fz(160));c.stroke();c.setLineDash([]);
+    hl(P.dep_cap_m,C.s[0],'departure cap 163 m',[2,3],u0,-0.2,'left');
+    hl(P.app_alt_m,C.s[7],'',[4,3],0,4);label(c,'IAF 160 m',fx(4),fz(160)+12,C.s[7],'center',12);
+    hl(P.alt_trans_m,C.ink3,'',[2,3],0,1.5);
+    c.strokeStyle=C.s[3];c.lineWidth=1;c.setLineDash([3,3]);c.beginPath();c.moveTo(fx(g.gates.A.pre[0]*k),fz(0));c.lineTo(fx(g.gates.A.pre[0]*k),fz(720));c.stroke();c.setLineDash([]);
+    label(c,'pre-point A',fx(g.gates.A.pre[0]*k),Tp-12,C.s[3],'center',12);label(c,'IAF',fx(4),Tp-12,C.s[7],'center',13);label(c,'exit window',fx((cz.Ux+cz.Lg/2)*k),fz(300)+14,C.s[6],'center',12);
+  }
+  c.strokeStyle=C.ink;c.lineWidth=2;c.beginPath();c.moveTo(fx(0),fz(0));c.lineTo(fx(0),fz(40));c.stroke();label(c,'pad',fx(0),H-B+14,C.ink,'center',12);
+  label(c,'← departures',fx(-2.6),Tp-12,C.s[0],'center',12);
+  const eu=g.eu||[1,0];
+  for(const a of S){const m=meta(a.fid);if(!(m[1]===sel||m[3]===sel||m[0]===sel)||!near(n,a,13000))continue;
+    const u=((a.x-n.x)*eu[0]+(a.y-n.y)*eu[1])/1000;if(u<u0||u>u1)continue;
+    const x=fx(u),y=fz(a.z);c.fillStyle=C.s[a.s];c.strokeStyle=C.bg;c.lineWidth=1.2;c.beginPath();c.arc(x,y,a.fid===follow?6.5:4.5,0,7);c.fill();c.stroke();
+    if(a.fid===follow){c.strokeStyle=C.ink;c.lineWidth=2;c.beginPath();c.arc(x,y,10,0,7);c.stroke()}}}
+
+let netV=null;
+function netView(W,H){const xs=D.nodes.map(n=>n.x),ys=D.nodes.map(n=>n.y),x0=Math.min(...xs)-12e3,x1=Math.max(...xs)+12e3,y0=Math.min(...ys)-12e3,y1=Math.max(...ys)+12e3,s=Math.min(W/(x1-x0),(H-24)/(y1-y0));
+  return {s,f:(x,y)=>[W/2+(x-(x0+x1)/2)*s,(H+16)/2-(y-(y0+y1)/2)*s]}}
+function drawNet(S){const [c,W,H]=setup($('net')),v=netV=netView(W,H);c.fillStyle=C.bg;c.fillRect(0,0,W,H);
+  for(const a of S){const [x,y]=v.f(a.x,a.y);c.fillStyle=C.s[a.s];c.beginPath();c.arc(x,y,2.2,0,7);c.fill()}
+  drawLos(c,v);
+  for(const n of D.nodes){const [x,y]=v.f(n.x,n.y);c.strokeStyle=n.code===sel?C.s[7]:C.ink2;c.lineWidth=n.code===sel?3:1.5;c.beginPath();c.arc(x,y,n.code===sel?7:4.5,0,7);c.stroke();
+    label(c,n.code,x+(n.code==='MQY'?-8:8),y+(n.code==='M54'?-10:n.code==='MQY'?10:n.code==='0A9'?10:-9),n.code===sel?C.ink:C.ink2,n.code==='MQY'?'right':'left',12)}}
+
+function buildMult(){$('mult').innerHTML=D.nodes.slice().sort((a,b)=>a.code<b.code?-1:1).map(n=>`<button class="mc" type="button" data-c="${esc(n.code)}" aria-pressed="${n.code===sel}"><div class="fig"><canvas></canvas></div><div class="l"><b>${esc(n.code)}</b><span data-k="${esc(n.code)}"></span></div></button>`).join('')}
+function drawMult(S){
+  for(const b of $('mult').children){const code=b.dataset.c,n=D.N[code],[c,W,H]=setup(b.querySelector('canvas'));
+    const s=Math.min(W,H)/24000,g=G.N[code];let [cx,cy]=g.car?xy(g,3800,1200):[n.x,n.y];
+    const v={s,f:(x,y)=>[W/2+(x-cx)*s,H/2-(y-cy)*s]};c.fillStyle=C.bg;c.fillRect(0,0,W,H);
+    drawGeom(c,n,v,false,occOf(S,code));drawAc(c,S,v,false,a=>Math.abs(a.x-cx)<12500&&Math.abs(a.y-cy)<12500);drawLos(c,v,[W,H]);
+    let h=0,q=0;for(const a of S){if(meta(a.fid)[3]!==code)continue;if(a.s===4||a.s===5)h++;if(a.s>=6)q++}
+    b.querySelector('[data-k]').textContent=`holding ${h} · landing ${q}`}}
+
+// ---------- landing order: who reaches the exit window next ----------
+let lastQ=0;
+function toExit(a,n){const g=G.N[n.code];if(!g||!g.car||a.k<0)return 1e9;const cz=g.car,s=slotS(cz,a.k,T);return s<=cz.sX?0:cz.Pl-s}
+function drawQueue(S){
+  const n=D.N[sel],rows=S.filter(a=>meta(a.fid)[3]===sel&&a.s>=3),rank={7:0,6:1,4:2,5:3,3:4};
+  rows.sort((a,b)=>rank[a.s]-rank[b.s]||((a.s===4||a.s===5)?toExit(a,n)-toExit(b,n):Math.hypot(a.x-n.x,a.y-n.y)-Math.hypot(b.x-n.x,b.y-n.y)));
+  const deps=S.filter(a=>meta(a.fid)[0]===sel&&(a.s===0||(!D.procedure&&a.s===1&&near(n,a,6000))));
+  const vh=G.params.hold_v;
+  const li=a=>{const m=meta(a.fid),pr=a.fl&1?'<span class="bad">priority</span>':'',br=a.fl&2?'<span class="bad">below reserve</span>':'';
+    const sub=a.s===0?'to '+esc(m[3]):'from '+esc(m[0])+(m[1]!==m[3]?' (diverted from '+esc(m[1])+')':'');
+    let note=ST[a.s].n;
+    if(D.procedure&&(a.s===4||a.s===5)){const d=toExit(a,n);note+=`, slot ${a.k+1}`+(d===0?', on the exit window':`, ${Math.round(d/vh)} s to the exit window`)}
+    if(D.procedure&&a.s===3&&a.gate>=0)note+=`, gate ${a.gate?'O':'A'}, slot ${a.k+1}${a.lv>0?' (overflow)':''}${a.fx?', timed':''}`;
+    return `<li data-f="${a.fid}" class="${a.fid===follow?'on':''}"><span class="sw" style="background:${C.s[a.s]}"></span><span>#${a.fid} ${sub}${pr}${br}</span><span class="num">${Math.round(a.z)} m · ${a.soc}%</span><small>${esc(note)}</small></li>`};
+  const land=D.landed.filter(l=>l.code===sel&&l.t<=T&&l.t>T-600).sort((a,b)=>b.t-a.t);
+  const ev=D.events.filter(e=>e[0]<=T&&e[0]>T-900&&meta(e[1])[3]===sel).reverse();
+  const EV={priority_wait:'reached reserve; next to land, waiting for a FATO and the exit window',hold_exhausted:'reached reserve in the hold: priority',reserve_priority:'reached reserve en route: priority',gate_overflow:'landed with every gate taken'};
+  $('queue').innerHTML=`<h3>Landing order at ${esc(sel)} <span>(next first)</span></h3>`+(rows.length?`<ol>${rows.map(li).join('')}</ol>`:'<p class="empty">No arrival in the terminal area.</p>')+
+    `<h3>Departing</h3>`+(deps.length?`<ul>${deps.map(li).join('')}</ul>`:'<p class="empty">None in the departure area.</p>')+
+    `<h3>Landed, last 10 min</h3>`+(land.length?`<ul>${land.map(l=>`<li data-f="${l.fid}"><span class="sw" style="background:${C.ink}"></span><span>#${l.fid} from ${esc(l.o)}</span><span class="num">${hms(l.t)}</span></li>`).join('')}</ul>`:'<p class="empty">None.</p>')+
+    (ev.length?`<h3>Priority events, last 15 min</h3><ul>${ev.map(e=>`<li data-f="${e[1]}"><span class="sw" style="background:${C.los}"></span><span>#${e[1]} ${esc(EV[e[2]]||e[2])}</span><span class="num">${hms(e[0])}</span></li>`).join('')}</ul>`:'')}
+
+function drawStats(){
+  const done=D.landed.filter(l=>l.t<=T).length,los=D.los.filter(l=>l[0]<=T),pw=D.events.filter(e=>e[0]<=T&&e[2]==='priority_wait').length;
+  const nearPad=los.filter(l=>D.nodes.some(n=>Math.hypot(l[1]-n.x,l[2]-n.y)<4000)).length;
+  $('stats').innerHTML=`<span>Since 2:00: <b>${done}</b> landed</span><span><b>${los.length}</b> losses of separation (<b>${nearPad}</b> within 4 km of a vertiport)</span>`+(D.procedure?`<span><b>${pw}</b> priority arrivals</span><span>Slots: open ring free, filled by its holder; double ring: overflow level in use.</span>`:'')+`<span>Red ✕: a loss of separation. Red ring: priority aircraft.</span>`}
+
+function render(force){
+  const S=state();lastS=S;drawPlan(S);drawProf(S);drawNet(S);drawMult(S);drawStats();
+  const now=performance.now();if(force||now-lastQ>300){drawQueue(S);lastQ=now}
+  $('clock').textContent=hms(T);$('scrub').value=Math.round((T-D.t0)/(D.t1-D.t0)*1000)}
+function tick(now){const dt=Math.min(now-last,100)/1000;last=now;if(playing&&D){T+=dt*speed;if(T>=D.t1)T=D.t0;render()}requestAnimationFrame(tick)}
+
+function pick(code){sel=code;for(const b of $('mult').children)b.setAttribute('aria-pressed',b.dataset.c===sel);render(true)}
+$('mult').addEventListener('click',e=>{const b=e.target.closest('.mc');if(b)pick(b.dataset.c)});
+$('net').addEventListener('click',e=>{if(!netV)return;const r=e.target.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=30;
+  for(const n of D.nodes){const [x,y]=netV.f(n.x,n.y),d=Math.hypot(x-mx,y-my);if(d<bd){bd=d;best=n.code}}if(best)pick(best)});
+function hit(e){const r=$('plan').getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=16;
+  for(const a of lastS){const [x,y]=planV.f(a.x,a.y),d=Math.hypot(x-mx,y-my);if(d<bd){bd=d;best=a}}return [best,mx,my]}
+$('plan').addEventListener('mousemove',e=>{if(!planV)return;const [a,mx,my]=hit(e),tp=$('tip');
+  if(!a){tp.style.display='none';return}const m=meta(a.fid);
+  tp.innerHTML=`#${a.fid} ${esc(m[0])} → ${esc(m[3])}<br>${esc(ST[a.s].n)}<br>${Math.round(a.z)} m · SoC ${a.soc}%${a.fl&1?' · priority':''}<br><i>click to follow</i>`;
+  tp.style.display='block';tp.style.left=Math.min(mx+14,$('planF').getBoundingClientRect().width-190)+'px';tp.style.top=(my+12)+'px'});
+$('plan').addEventListener('mouseleave',()=>$('tip').style.display='none');
+$('plan').addEventListener('click',e=>{const [a]=hit(e);follow=a?(a.fid===follow?null:a.fid):null;render(true)});
+$('queue').addEventListener('click',e=>{const li=e.target.closest('li[data-f]');if(!li)return;const f=+li.dataset.f;follow=follow===f?null:f;render(true)});
+$('play').addEventListener('click',()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play'});
+$('scrub').addEventListener('input',e=>{T=D.t0+e.target.value/1000*(D.t1-D.t0);render(true)});
+const seg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);fn(b.dataset.v)});
+seg('speed',v=>speed=+v);
+let strat='rbs',mode='proc';
+async function swap(){D=await load(strat+'_'+mode);G=await load(strat+'_proc');render(true)}
+seg('strat',v=>{strat=v;swap()});seg('proc',v=>{mode=v;swap()});
+$('demo').addEventListener('click',()=>{ // an arrival here that holds and then leaves from the exit window
+  if(!D.procedure){$('proc').children[0].click();setTimeout(()=>$('demo').click(),300);return}
+  const cand=[];for(const [fid,tr] of Object.entries(D.tr)){const m=meta(fid);if(m[3]!==sel)continue;const ss=new Set(tr.map(p=>p[4]));if(ss.has(3)&&ss.has(4)&&ss.has(6)&&ss.has(7)){const t3=tr.find(p=>p[4]===3)[0],nh=tr.filter(p=>p[4]===4).length;cand.push([-Math.min(nh,20),Math.abs(t3-T),+fid,t3])}}
+  if(!cand.length){const o=D.nodes.find(n=>n.code!==sel&&Object.entries(D.tr).some(([f,tr])=>meta(f)[3]===n.code&&tr.some(p=>p[4]===4)));if(o){pick(o.code);$('demo').click()}return}
+  cand.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);follow=cand[0][2];T=Math.max(D.t0,cand[0][3]-20);
+  for(const x of $('speed').children)x.setAttribute('aria-pressed',x.dataset.v==='30');speed=30;playing=true;$('play').textContent='Pause';render(true)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readC();render(true)});
+new MutationObserver(()=>{readC();if(D)render(true)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const ro=new ResizeObserver(()=>{if(D)render(true)});ro.observe(document.body);
+
+$('seq').innerHTML=SHOW.map(i=>`<div class="st" style="--c:var(--s${i})"><h3>${esc(ST[i].n)}</h3><div class="alt">${esc(ST[i].alt)}</div><p>${esc(ST[i].t)}</p></div>`).join('')+
+  `<div class="st" style="--c:var(--los)"><h3>Priority arrival</h3><div class="alt">reserve reached in the pattern</div><p>It becomes next to land: other releases and departures at that vertiport stop, and it leaves at its next pass of the exit window with a FATO free. It does not take a FATO that is booked; at the battery floor it is lost.</p></div>`;
+
+(async()=>{readC();G=await load('rbs_proc');D=G;T=D.t0;buildMult();render(true);requestAnimationFrame(tick);load('terminal_proc');})();
+}
+</script>
+</body>
+</html>

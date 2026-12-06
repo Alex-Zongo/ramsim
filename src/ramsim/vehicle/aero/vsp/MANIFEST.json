@@ -1,0 +1,68 @@
+{
+  "_comment": "Provenance for third-party OpenVSP geometry. The .vsp3 files are NOT committed (see .gitignore and README.md); this records what they are so a collaborator can fetch the same bytes. `units` is load-bearing: the two models are in DIFFERENT unit systems, and every reference area, span and chord read out of a file is in that file's units.",
+  "default": "jobys4evtol",
+  "models": {
+    "jobys4evtol": {
+      "filename": "jobys4evtol.vsp3",
+      "name": "Joby S4 representative eVTOL",
+      "source_url": "https://airshow.openvsp.org/vsp/LtyRrSrYXRhQlDkYwPDX",
+      "author": "Vipul Gadekar",
+      "year": 2021,
+      "licence": "not stated on the OpenVSP Hangar page; not redistributed here",
+      "retrieved": "2026-11-09",
+      "units": "ft",
+      "sha256": "b14136e0c644127d66e995b965b1bccedf0d44f3332fa0ecc8677d3e11fb6418",
+      "derivation": "Built from the Joby patents, online images, and dimensional information from evtol.news. Not a manufacturer release and not CFD-validated.",
+      "geometry": {
+        "wing_span": 36.0,
+        "wing_area": 138.428,
+        "wing_AR": 9.285,
+        "wing_mac": 3.95,
+        "fuselage_length": 23.12,
+        "prop_diameter": 10.0,
+        "prop_blades": 5,
+        "n_prop_geoms": 3,
+        "vtail_span": 17.175,
+        "vtail_area": 56.678
+      },
+      "caveats": [
+        "No control surfaces in the file as published: zero subsurfaces. prepare_vsp.py adds them in code, using an ASSUMED hinge-line layout.",
+        "Rotors are solid blade geometry, not actuator disks, and are fixed (no tilt articulation). prepare_vsp.py can switch them to PROP_DISK.",
+        "An updated model with tilting rotors, control surfaces and landing gear was announced by the author in 2021 but never published.",
+        "No landing gear.",
+        "Wing and V-tail have zero twist and zero incidence. The wing airfoils are NACA four-series with 3% camber at the break and 9% at the tip, so CL at alpha = 0 is about 0.34 -- that is the camber, not an error.",
+        "The fuselage and the three zero-length `Stack` nacelles do not survive a panel solve: including them drives span efficiency to 0.26, or to 1.97 without the fuselage, which is below the theoretical minimum for induced drag. Sweep the lifting surfaces only and take parasite drag from the ParasiteDrag buildup. See ENVIRONMENT.md."
+      ]
+    },
+    "ram6evtolconcept": {
+      "filename": "ram6evtolconcept.vsp3",
+      "name": "Research Aircraft Model 6 (RAM6) eVTOL concept",
+      "source_url": "https://airshow.openvsp.org/vsp/jMlRIFdvQbdoRrQyp0T5",
+      "author": "Nathanael Jenkins",
+      "year": 2025,
+      "licence": "not stated on the OpenVSP Hangar page; not redistributed here",
+      "retrieved": "2026-11-09",
+      "units": "m",
+      "sha256": "5c24c2ad9f6367a5eac29e4fed0d50113787bad90c03093103a9b57912530ac0",
+      "derivation": "Author's description: 'Research Aircraft Model 6: an unconventional eVTOL aircraft with motor-driven propellors. Inspired by Joby, Archer, and Wisk. Configured for forwards flight.'",
+      "geometry": {
+        "wing_span": 14.0,
+        "wing_area": 17.5,
+        "wing_AR": 11.157,
+        "wing_mac": 1.25,
+        "fuselage_length": 7.0,
+        "prop_diameter": 2.0,
+        "prop_blades": 5,
+        "n_prop_geoms": 6,
+        "vtail_span": 5.0,
+        "vtail_area": 4.375
+      },
+      "caveats": [
+        "No control surfaces in the file as published: zero subsurfaces. prepare_vsp.py adds them in code, using an ASSUMED hinge-line layout.",
+        "Rotors are solid blade geometry, fixed, 'configured for forwards flight'.",
+        "Landing gear is modelled with Wing geoms (MainGear, FrontGear) plus Pods. These must be excluded from a clean-configuration polar, or included deliberately as a gear-down increment -- they are not aerodynamic surfaces in the lifting sense.",
+        "Units inferred as metres from the dimensions (a 14 ft span would be too small for a passenger eVTOL); the Hangar page did not state them. Confirm before trusting any coefficient."
+      ]
+    }
+  }
+}

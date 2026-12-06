@@ -1,0 +1,112 @@
+# New York metropolitan network -- seven vertiports sited on existing airports and
+# certified heliports. Coordinates as supplied by the Task 4A siting study (Table 1,
+# "the seven optimal vertiports in New York").
+#
+# CAPACITIES. The default 1 pad : 4 gates : 3 chargers is the same project [PARAM]
+# used for Tennessee (Preis & Hornung 2022) and is NOT surveyed infrastructure.
+# The one exception is DTM: Downtown Manhattan / Wall St. is KJRB, the same facility
+# that appears in Humphrey et al. (DASC 2025) Table II with 1 vertipad and 13 parking
+# stands, so those figures are used and sourced. Do not read the other six as real
+# counts -- they are placeholders until someone surveys them.
+#
+# NOTE ON SCALE: pair distances here are 13-91 km, against 40-392 km in Tennessee.
+# The whole NYC network is inside the calibrated Joby's ~150 km range, so it is
+# fully connected by DIRECT legs and multi-hop routing never triggers. Expect the
+# binding constraint to be vertiport capacity and airspace, never range -- the
+# opposite regime to the TN case, which is what makes it a useful second test.
+name: New York metropolitan (direct routing)
+defaults:
+  n_fato: 1
+  n_gates: 4
+  n_chargers: 3
+vertiports:
+  LGR:
+    name: LaGuardia
+    city: New York
+    lat: 40.77724167
+    lon: -73.87260556
+    kind: airport
+  JFK:
+    name: John F. Kennedy International
+    city: New York
+    lat: 40.63992778
+    lon: -73.77869167
+    kind: airport
+  REP:
+    name: Republic
+    city: Farmingdale
+    lat: 40.72927222
+    lon: -73.41341944
+    kind: airport
+  LIMA:
+    name: Long Island MacArthur
+    city: Islip
+    lat: 40.79613333
+    lon: -73.10066389
+    kind: airport
+  DTM:
+    name: Downtown Manhattan / Wall St. (KJRB)
+    city: New York
+    lat: 40.70121111
+    lon: -74.00902778
+    kind: heliport
+    # Sourced: Humphrey et al. DASC 2025, Table II (KJRB: 1 vertipad, 13 parking).
+    n_fato: 1
+    n_gates: 13
+  TTB:
+    name: Teterboro
+    city: Teterboro
+    lat: 40.85010833
+    lon: -74.06083056
+    kind: airport
+  NLI:
+    name: Newark Liberty International
+    city: Newark
+    lat: 40.69247778
+    lon: -74.16868611
+    kind: airport
+
+# ---------------------------------------------------------------------------
+# AIRSPACE. Bounded by the New York Special Flight Rules Area, which puts
+# sightseeing helicopters below 1,000 ft, transiting traffic 1,000-1,300 ft, and
+# anything higher under ATC in the overlying Class B. Low-level rotorcraft
+# therefore work roughly 300-1,300 ft (91-396 m).
+#
+# ONE CRUISE LEVEL, not three. At a 137 m (450 ft) vertical minimum the band
+# holds exactly one holding level and one cruise level above it. That is not a
+# simplification -- it is what the band allows, and it matches the reference:
+# Humphrey et al. (DASC 2026) fly New York UAM at a NOMINAL CRUISE ALTITUDE OF
+# 900 FT MSL on uni-directional tracks separated LATERALLY by ~2,000 ft.
+#
+# CONSEQUENCE, and it is the important one: with a single cruise level the
+# hemispheric rule gives no vertical separation, so separation here must come
+# from the lateral corridor structure. `lateral_separation: true` records that
+# the airspace design depends on it. We do not yet have a track system -- see
+# docs/AIRSPACE_DESIGN.md.
+airspace:
+  # Coordinated terminal procedure OFF by default here: its holding patterns
+  # reach ~10 km from each pad, and the LGR and DTM patterns overlap (vertiports
+  # 13-91 km apart), so holders of neighbouring vertiports meet. The simplified
+  # terminal procedure is used instead (RAMSIM_TERMINAL_PROC=1 forces it on).
+  terminal_procedure: false
+  alt_band_m: [91.0, 396.0]
+  fl_base_m: 274.0        # 900 ft, the reference cruise altitude
+  fl_step_m: 137.0
+  n_fl: 1
+  hold_alt_agl_m: 137.0   # 450 ft, one vertical minimum below cruise
+  hold_layer_m: 137.0
+  tma_capacity: 1
+  lateral_separation: true
+  basis: >-
+    NYC SFRA 300-1300 ft rotorcraft band; cruise 900 ft MSL after Humphrey et al.
+    DASC 2026; vertical minimum 450 ft from RTCA DO-365B terminal DWC.
+
+# ---------------------------------------------------------------------------
+# NO ROUTE STRUCTURE, deliberately. This is the SAME network and the same airspace
+# as nyc.yaml with the published routes removed, so flights fly direct
+# great-circle legs. It exists to measure what the route structure costs: run the
+# same schedule against `nyc` and `nyc_direct` and the difference is the routing,
+# with nothing else changed.
+#
+# See docs/AIRSPACE_DESIGN.md. Do not "fix" this file by adding routes -- that is
+# what nyc.yaml is.
