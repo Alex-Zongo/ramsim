@@ -24,6 +24,7 @@ export class Scope {
     // accumulate so a cluster at one vertiport is visible at a glance.
     this.safety = [];
     this.sel = null; this.hover = null; this.trails = new Map();
+    this.caption = null;           // [title, subtitle] during the recorded tour
     this.opt = { proc:true, rings:true, legs:true, trails:true, blocks:true, leaders:true,
                  fixes:true, symbol:'chevron' };
     this._needFit = false; this._drag = null;
@@ -163,6 +164,7 @@ export class Scope {
     if (this.state) { this._trails(); this._events(); this._traffic(); }
     if (this.probe) this._probe();
     this._scaleBar();
+    if (this.caption) this._caption();
     requestAnimationFrame(() => this._frame());
   }
 
@@ -466,6 +468,29 @@ export class Scope {
     ctx.fillStyle = '#96AAC8';
     ctx.fillText('holds course', I[0] + 12 * d, I[1] + 22 * d);
     ctx.restore();
+  }
+
+  /* Caption for the recorded tour: a title and a line of explanation,
+     bottom-left, on a dark plate so it reads over any basemap. */
+  _caption() {
+    const ctx = this.ctx, d = this.dpr, v = this.view;
+    const [title, sub] = this.caption;
+    const pad = 14 * d, x = 18 * d;
+    ctx.font = `600 ${17 * d}px ui-sans-serif,system-ui,sans-serif`;
+    const w1 = ctx.measureText(title).width;
+    ctx.font = `${13 * d}px ui-sans-serif,system-ui,sans-serif`;
+    const w2 = sub ? ctx.measureText(sub).width : 0;
+    const w = Math.max(w1, w2) + 2 * pad, h = (sub ? 54 : 34) * d;
+    const y = 18 * d;                       // top-left, clear of pads and labels
+    ctx.fillStyle = 'rgba(6,10,16,.82)'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#E6EDF3';
+    ctx.font = `600 ${17 * d}px ui-sans-serif,system-ui,sans-serif`;
+    ctx.fillText(title, x + pad, y + 23 * d);
+    if (sub) {
+      ctx.fillStyle = '#93A4B8';
+      ctx.font = `${13 * d}px ui-sans-serif,system-ui,sans-serif`;
+      ctx.fillText(sub, x + pad, y + 43 * d);
+    }
   }
 
   _scaleBar() {

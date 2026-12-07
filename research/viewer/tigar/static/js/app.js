@@ -3,6 +3,7 @@ import { Scope } from './scope.js';
 import { PROVIDERS } from './geo.js';
 import { plot, Strip } from './charts.js';
 import { initGeometry, showVehicle, bindGeometryControls } from './geopane.js';
+import { recordTour } from './tour.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -571,3 +572,13 @@ addEventListener('resize', () => { if ($('#p-mod').classList.contains('on')) ref
 
 post('/api', { action:'speed', value: spdOf(+$('#speed').value) });
 connect();
+
+// ---- recorded tour: overview -> busiest vertiports -> overview, saved as video
+$('#tour').onclick = async () => {
+  const b = $('#tour'); b.disabled = true; b.textContent = 'RECORDING… (about 70 s)';
+  try {
+    const r = await recordTour(scope, post, () => LAST);
+    b.textContent = `SAVED (${(r.bytes / 1e6).toFixed(1)} MB)`;
+  } catch (e) { b.textContent = 'RECORD FAILED: ' + e.message; }
+  setTimeout(() => { b.disabled = false; b.textContent = 'RECORD TOUR'; }, 6000);
+};

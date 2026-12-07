@@ -90,7 +90,9 @@ export class Tiles {
   constructor(key) { this.setProvider(key); this.cache = new Map(); this.onload = null; }
   setProvider(key) {
     this.p = PROVIDERS[key] || PROVIDERS.esri_dark;
-    this.url = this.p.url;
+    // through the TIGAR server (same origin): keeps the canvas recordable
+    const k = PROVIDERS[key] ? key : 'esri_dark';
+    this.url = this.p.url ? `/tiles/${k}/{z}/{x}/{y}` : null;
     this.cache = new Map();
   }
   get(z, x, y) {
@@ -103,7 +105,7 @@ export class Tiles {
       im.onerror = () => { im.failed = true; };
       im.src = this.url.replace('{z}', z).replace('{x}', x).replace('{y}', y);
       this.cache.set(k, im);
-      if (this.cache.size > 600) this.cache.delete(this.cache.keys().next().value);
+      if (this.cache.size > 3000) this.cache.delete(this.cache.keys().next().value);
     }
     return (im.complete && im.naturalWidth && !im.failed) ? im : null;
   }
@@ -117,10 +119,49 @@ export class Tiles {
     const y0 = Math.floor(tl.y * n), y1 = Math.ceil(br.y * n);
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
       if (y < 0 || y >= n) continue;
-      const im = this.get(z, ((x % n) + n) % n, y);
-      if (!im) continue;
+      const xx = ((x % n) + n) % n;
+      const im = this.get(z, xx, y);
       const [px, py] = view.toScreen(x / n, y / n);
-      ctx.drawImage(im, px, py, s + 1, s + 1);
+      if (im) { ctx.drawImage(im, px, py, s + 1, s + 1); continue; }
+      // not loaded yet: draw the matching quarter (or smaller) of a coarser
+      // tile already in memory, so zooming never shows black holes
+      for (let up = 1; up <= 4 && z - up >= 0; up++) {
+        const k = 1 << up, pim = this.peek(z - up, xx >> up, y >> up);
+        if (!pim) continue;
+        const sw = TILE_PX / k, sx = (xx % k) * sw, sy = (y % k) * sw;
+        ctx.drawImage(pim, sx, sy, sw, sw, px, py, s + 1, s + 1);
+        break;
+      }
     }
+  }
+
+  /** a tile only if already loaded; never starts a request */
+  peek(z, x, y) {
+    const im = this.cache.get(z + '/' + x + '/' + y);
+    return (im && im.complete && im.naturalWidth && !im.failed) ? im : null;
+  }
+
+  /** Start loading every tile `view` would need; resolves when all have
+   *  arrived (or failed) or after `ms`. Used to prefetch before recording. */
+  prefetch(view, ms = 8000) {
+    if (!this.url) return Promise.resolve();
+    const z = Math.max(0, Math.min(this.p.max, Math.round(view.z)));
+    const n = Math.pow(2, z);
+    const tl = view.toWorld(0, 0), br = view.toWorld(view.w, view.h);
+    const ims = [];
+    for (let x = Math.floor(tl.x * n); x <= Math.ceil(br.x * n); x++)
+      for (let y = Math.floor(tl.y * n); y <= Math.ceil(br.y * n); y++) {
+        if (y < 0 || y >= n) continue;
+        this.get(z, ((x % n) + n) % n, y);
+        ims.push(this.cache.get(z + '/' + (((x % n) + n) % n) + '/' + y));
+      }
+    const t0 = performance.now();
+    return new Promise(done => {
+      const check = () => {
+        const left = ims.filter(im => im && !im.complete && !im.failed).length;
+        if (!left || performance.now() - t0 > ms) done(); else setTimeout(check, 150);
+      };
+      check();
+    });
   }
 }

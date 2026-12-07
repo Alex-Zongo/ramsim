@@ -23,7 +23,7 @@ import sys
 
 import uvicorn
 from starlette.applications import Starlette
-from starlette.responses import FileResponse, JSONResponse, PlainTextResponse
+from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
@@ -117,6 +117,9 @@ async def api(request):
         ENGINE.playing = True
     elif a == "pause":
         ENGINE.playing = False
+    elif a == "seek":
+        # jump the run forward to sim time t [s] (used by the recorded tour)
+        ENGINE.seek(float(b.get("t", 0.0)))
     elif a == "speed":
         # Floor at 1/60 sim-min per wall-second = real time. The old 0.5 floor
         # was meaningless anyway: the tick loop could not go below 80x.
@@ -220,6 +223,46 @@ async def lifespan(app):
     ENGINE.shutdown()
 
 
+# ---------------------------------------------------------------- basemap tiles
+# Tiles are fetched through this server so the browser sees them as same-origin.
+# Drawn straight from a tile server, they "taint" the scope canvas, and a tainted
+# canvas cannot be recorded (RECORD TOUR) or read back. Cached in memory.
+TILE_SRC = {
+    "esri_dark": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    "esri_topo": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+    "esri_image": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    "osm": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+}
+_TILES: dict = {}
+
+
+def _fetch_tile(url: str):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "ramsim-tigar/0.2 (local situation display)"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return r.read(), r.headers.get("Content-Type", "image/png")
+
+
+async def tile(request):
+    p = request.path_params["p"]
+    z, x, y = (int(request.path_params[k]) for k in ("z", "x", "y"))
+    src = TILE_SRC.get(p)
+    if src is None:
+        return PlainTextResponse("unknown provider", status_code=404)
+    key = (p, z, x, y)
+    hit = _TILES.get(key)
+    if hit is None:
+        try:
+            hit = await asyncio.to_thread(_fetch_tile, src.format(z=z, x=x, y=y))
+        except Exception:
+            return PlainTextResponse("tile unavailable", status_code=502)
+        if len(_TILES) > 4000:
+            _TILES.pop(next(iter(_TILES)))
+        _TILES[key] = hit
+    body, ctype = hit
+    return Response(body, media_type=ctype, headers={"Cache-Control": "max-age=86400"})
+
+
 app = Starlette(lifespan=lifespan, routes=[
     Route("/", index),
     Route("/api", api, methods=["POST"]),
@@ -228,6 +271,7 @@ app = Starlette(lifespan=lifespan, routes=[
     Route("/vertiport", vertiport, methods=["POST"]),
     Route("/safety", safety, methods=["GET"]),
     Route("/geometry", geometry, methods=["GET"]),
+    Route("/tiles/{p}/{z:int}/{x:int}/{y:int}", tile, methods=["GET"]),
     Route("/aero", aero_table, methods=["GET"]),
     WebSocketRoute("/ws", ws),
     Mount("/static", StaticFiles(directory=os.path.join(HERE, "static")), name="static"),

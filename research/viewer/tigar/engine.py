@@ -137,6 +137,16 @@ class Engine:
                         self.playing = False
             time.sleep(max(0.0, TICK - (time.perf_counter() - t0)))
 
+    def seek(self, t: float) -> None:
+        """Advance the run to simulation time t (no-op if already past it)."""
+        with self._lock:
+            live = self._live
+            if live is None:
+                return
+            n = int(max(0.0, t - live.sim.t) / live.sim.sp.dt)
+            if n:
+                live.advance(n)
+
     def shutdown(self):
         self._stop.set()
         if self._thread:

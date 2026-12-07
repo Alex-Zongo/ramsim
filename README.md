@@ -9,6 +9,12 @@ decided together.
 simulated arrivals and departures at every vertiport, with and without the
 coordinated terminal procedure, and select any vertiport to follow its traffic.
 
+[![Live situation display at GKT: holders circle in their holding positions while arrivals join at the entry points and leave from the exit window](https://alexzongo.com/images/ram-energy/tigar_tour.gif)](https://alexzongo.com/publication/regional-air-mobility-evtol-energy#display)
+
+*The live situation display (`research/viewer/tigar`) at GKT, one of the ten
+Tennessee vertiports. Click it for the full video over the network on the
+project page, or record your own with **RECORD TOUR** in the display options.*
+
 **Why.** Battery-electric air mobility needs traffic management that keeps
 aircraft apart *and* lands each one with its required energy reserve. The two
 are not independent: departure management decides how much traffic is in the
