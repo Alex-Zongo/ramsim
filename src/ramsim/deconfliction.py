@@ -544,7 +544,24 @@ class RationBySchedule(StrategicDeconfliction):
         # Pricing them at the FATO rate over-packs the destination and pushes the
         # delay back into the air -- the failure mode of the first cut.
         usable_kwh = sim.usable_j / 3.6e6
-        charge_rep = charge_time_s(0.55, o.charge_target_soc, usable_kwh,
+        # REPRESENTATIVE RECHARGE = the energy an arrival must put back: the
+        # mean planned (unimpeded) leg energy over the pairs that receive
+        # demand (reserve + leg <= 90% charge, sampled uniformly), charged up
+        # to the target SoC. Defined in ENERGY, so it does not grow with pack
+        # size. The former rule (recharge from a fixed 55% SoC) made the
+        # assumed recharge, and so the slot spacing, scale with the pack:
+        # 59 / 77 / 92 kWh at battery scale 1.0 / 1.3 / 1.5625, while the
+        # energy actually flown per leg is unchanged (2026-12-07). The fixed
+        # 55% rule remains the fallback for networks without a leg table.
+        tab = getattr(sim, "_leg_tab", None)
+        soc0 = 0.55
+        if tab is not None:
+            legs = [v for v in tab["soc"].values()
+                    if v is not None and tab["reserve_soc"] + v <= 0.90]
+            if legs:
+                soc0 = o.charge_target_soc - sum(legs) / len(legs)
+        self.charge_from_soc = soc0
+        charge_rep = charge_time_s(soc0, o.charge_target_soc, usable_kwh,
                                    o.charger_power_kw, o.charge_taper_soc)
         gate_turn = (2 * o.taxi_s + o.deboard_s_per_pax * o.n_seats
                      + max(o.board_s_per_pax * o.n_seats, charge_rep))  # board ∥ charge

@@ -21,7 +21,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
-RUN = os.environ.get("RAMSIM_RUN") or os.path.join(ROOT, "research", "sweeps", "out", "scenario_seeds10_2026-12-05")
+RUN = os.environ.get("RAMSIM_RUN") or os.path.join(ROOT, "research", "sweeps", "out", "scenario_seeds10_2026-12-07")
 TIKZ = os.environ.get("RAMSIM_TIKZ") or os.path.join(ROOT, "docs", "proc", "tikz")
 DATA = os.path.join(TIKZ, "data_tradeoff")
 

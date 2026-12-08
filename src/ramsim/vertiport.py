@@ -310,8 +310,10 @@ def charge_time_s(soc0: float, soc1: float, capacity_kwh: float,
     decreasing current (approximating CV) to the target.
 
     C-rate is DERIVED from charger power and pack size, so it scales correctly
-    across vehicles: C = P_charger / E_pack. For a 291 kWh pack on a 400 kW
-    charger this is 1.37 C, inside the 250-600 kW band reported for eVTOL
+    across vehicles: C = P_charger / E_pack, with E_pack the usable energy the
+    caller passes. For the calibrated pack (168 kWh usable) on the default
+    300 kW charger this is 1.78 C; for the 450 Wh/kg scenario (263 kWh usable)
+    1.14 C. 300 kW lies inside the 250-600 kW band reported for eVTOL
     vertiport chargers [CHG].
 
     Constant-current phase:  dSoC/dt = C/3600

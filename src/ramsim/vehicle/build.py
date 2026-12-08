@@ -140,14 +140,24 @@ def build_joby(tech: str = "current", dt: float = 0.25,
     ac.v_cruise = 112.0 * KT
     ac.alt_cruise = 460.0
     ac.cl_max = 1.55
-    # NEXT-GENERATION BATTERY SCENARIO (2026-12-05): RAMSIM_BATTERY_SCALE scales
-    # the pack's energy at UNCHANGED mass, i.e. higher cell specific energy
-    # (1.30 = ~235 -> ~305 Wh/kg cell level). Unset = the calibrated S4. The
-    # 20-min reserve stays a fixed amount of energy, so its share of the pack falls.
-    battery_kwh = battery_kwh * battery_scale()
+    # NEXT-GENERATION BATTERY SCENARIO: RAMSIM_BATTERY_SCALE scales the pack's
+    # ENERGY at unchanged pack and vehicle mass, i.e. higher cell specific
+    # energy (scale s: pack ~235*s Wh/kg, cell ~288*s Wh/kg at the same
+    # packaging fraction). Unset = the calibrated S4. The 20-min reserve stays a
+    # fixed amount of energy, so its share of the pack falls.
+    #
+    # PACK POWER IS HELD at the calibrated pack's value (2026-12-07): the
+    # discharge limit is c_rate * capacity, so scaling energy at a fixed C-rate
+    # would also raise available power by the same factor -- an unstated
+    # assumption that energy-dense cells deliver proportionally more power.
+    # Same mass and the same specific power is the neutral assumption, so the
+    # C-rate limit is divided by s. Internal resistance is likewise unchanged.
+    s_bat = battery_scale()
+    battery_kwh = battery_kwh * s_bat
     bat = v2.Battery(capacity_kwh=battery_kwh, usable_frac=0.85, v_nominal=800.0,
                      r_internal=0.045, reserve_min_cruise=reserve_min_cruise,
                      reserve_min_hover=0.0)
+    bat.c_rate_max = bat.c_rate_max / s_bat
     env = v2.Environment(field_elev=250.0)
     m = v2.EVTOLModel(ac=ac, bat=bat, env=env, dt=dt)
     m.tech_label = f"Joby S4 ({battery_kwh:.0f} kWh, {tech})"

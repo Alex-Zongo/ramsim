@@ -409,10 +409,20 @@ class Battery:
         return self.v_nominal * (0.94 + 0.14 * s)
 
     def reserve_soc(self, hover_power_w: float, cruise_power_w: float) -> float:
-        """max(hard floor, diversion cruise + approach hover) [C15][C19]."""
+        """Reserve line = hard floor + diversion cruise + approach hover [C15][C19].
+
+        The powers are BATTERY (drawn) powers, the quantity the simulation
+        drains SoC with, and the reserve energy sits ABOVE `soc_floor`, the
+        state at which the simulation ends normal flight. So an aircraft at the
+        reserve line can fly `reserve_min_cruise` minutes of cruise (plus
+        `reserve_min_hover` of hover) before reaching the floor.
+
+        (Until 2026-12-07 this was max(floor, E_shaft/E_usable): shaft power, and
+        counted down to SoC 0 rather than to the floor, which gave 8.8 min of
+        cruise above the floor for a nominal 20 min reserve.)"""
         e = (cruise_power_w * self.reserve_min_cruise
              + hover_power_w * self.reserve_min_hover) * 60.0
-        return max(self.soc_floor, e / self.usable_j)
+        return self.soc_floor + e / self.usable_j
 
 
 @dataclass
@@ -803,21 +813,60 @@ def trim_solve(ac: Aircraft, env: Environment, alt: float, v_air: float,
                itmax: int = 12, tol: float = 1e-4) -> dict:
     """Solve the longitudinal force balance for thrust, tilt and alpha.
 
-    Vertical  : T*sin(tilt) + L_wing = W*cos(gamma)
-    Horizontal: T*cos(tilt) = D + W*sin(gamma) + m*accel
+    EARTH AXES (2026-12-07). The flight condition is the air-relative velocity
+    (v_air, w_vert): v_air the HORIZONTAL speed, w_vert the VERTICAL speed,
+    exactly as the network simulation integrates position (x += v dt,
+    z += w dt). The path angle is derived, gamma_p = atan2(w, v_air); the
+    `gamma` argument is accepted for backward compatibility and NOT used (every
+    caller passes w_vert consistent with it, except where the old 0.99 cap on
+    asin(roc/V) made it inconsistent at low speed).
 
-        T    = hypot(T_vert, T_horiz)        <- [C10] vector magnitude, not max()
-        tilt = atan2(T_vert, T_horiz)        <- [C9]  OUTPUT, so no 1/sin singularity
+    Forces, x horizontal forward, z up, total speed V = hypot(v_air, w):
+      lift L      normal to the velocity, up to W_eff*cos(gamma_p), C_Lmax-capped
+      drag D      along -velocity: (parasite + induced) on the streamwise
+                  dynamic pressure q_s (below)
+      broadside   D_v = 1/2 rho w_n|w_n| S 1.35, along -z (opposes w_n, signed)
+      weight      W_eff = W * download(v) * load factor, along -z
+      inertia     m*accel along x (the prescribed acceleration is horizontal)
+
+      T_x = m*accel + D cos(gamma_p) + L sin(gamma_p)
+      T_z = W_eff - L cos(gamma_p) + D sin(gamma_p) + D_v
+
+        T    = hypot(T_z, T_x)               <- [C10] vector magnitude
+        tilt = atan2(T_z, T_x)               <- [C9] FROM THE HORIZONTAL, the same
+                                                angle inflow_decomposition() uses
+
+    Broadside flow. In rotor-borne flight the airframe stays level, so vertical
+    motion meets the wing planform broadside; in wing-borne flight the airframe
+    pitches onto its path and vertical speed is only a change of angle of
+    attack, already carried by L and D. The vertical speed treated as broadside
+    is w_n = (1 - mu) w, with mu the same hover->cruise blend weight used for
+    the parasite drag, and the remaining dynamic pressure is streamwise:
+    q_s = 1/2 rho (V^2 - w_n^2). Nothing is counted twice: in vertical flight
+    q_s = 0 and only D_v acts; in wing-borne flight D_v -> 0.
+
+    Rotor thrust cannot reverse: T_x is floored at the idle fraction of drag
+    [C22] and T_z at zero, so tilt stays in [0, pi/2].
+
+    Level flight (w = 0, accel = 0) is algebraically identical to the previous
+    path-axis formulation, so hover, cruise, loiter and banked power -- and the
+    drag calibration -- are unchanged.
 
     Drag depends on tilt and alpha; tilt depends on drag. Iterated to
     convergence [C12].
     """
     rho, _, a_snd = env.state(alt)
     w = ac.weight
-    q = 0.5 * rho * max(v_air, 1e-3) ** 2
     s = ac.geom.wing_area
+    v_h = max(v_air, 0.0)
+    gam = math.atan2(w_vert, v_h) if (v_h > 1e-9 or abs(w_vert) > 1e-9) else 0.0
+    cg, sg = math.cos(gam), math.sin(gam)
+    mu_r = regime_weights(ac, v_h)[0]
+    w_n = (1.0 - mu_r) * w_vert                       # broadside vertical speed
+    d_v = 0.5 * rho * w_n * abs(w_n) * s * 1.35       # signed, + when climbing
+    q = 0.5 * rho * max(v_h * v_h + w_vert * w_vert - w_n * w_n, 1e-6)
 
-    tilt = math.pi / 2.0 * (1.0 - regime_weights(ac, v_air)[0])   # initial guess
+    tilt = math.pi / 2.0 * (1.0 - mu_r)               # initial guess
     alpha, stalled, cd_total = 0.0, False, 0.0
     lift_share = 0.0
     thrust = w
@@ -829,12 +878,12 @@ def trim_solve(ac: Aircraft, env: Environment, alt: float, v_air: float,
         # Induced drag then scales as n^2, which is the energy cost of turning.
         load_factor = 1.0 / max(math.cos(bank), 1e-3)
         w_eff = w * hover_download_factor(ac, v_air) * load_factor
-        cl_req = w_eff * math.cos(gamma) / max(q * s, 1e-9)
+        cl_req = w_eff * cg / max(q * s, 1e-9)
         cl = soft_min(cl_req, ac.cl_max, scale=0.05)     # [C17] scale-aware
         cl = max(cl, 0.0)
         lift_deficit = cl_req > ac.cl_max                # meaningful stall test
         lift_wing = q * s * cl
-        lift_wing = min(lift_wing, w_eff * math.cos(gamma))
+        lift_wing = min(lift_wing, w_eff * cg)
         lift_share = lift_wing / max(w_eff, 1e-9)
 
         alpha, _ = wing_alpha(ac, cl)                    # [C11]
@@ -843,20 +892,20 @@ def trim_solve(ac: Aircraft, env: Environment, alt: float, v_air: float,
         stalled = bool(lift_deficit and lift_share > 0.98)
 
         # --- drag at current tilt/alpha ---
-        cd_p, blend = blended_parasite_cd(ac, rho, v_air, a_snd, tilt, alpha, lift_share)
+        # the parasite build takes the thrust axis relative to the flow, as before
+        cd_p, blend = blended_parasite_cd(ac, rho, v_h, a_snd, tilt - gam,
+                                          alpha, lift_share)
         cd_i = ac.k_induced * cl ** 2
         cd_total = cd_p + cd_i
         drag = q * s * cd_total
 
-        # --- force balance ---
-        t_vert = max(w_eff * math.cos(gamma) - lift_wing, 0.0)
-        t_horiz_raw = (drag + vertical_bluff_drag(ac, rho, w_vert) * abs(math.sin(tilt))
-                       + w * math.sin(gamma) + ac.mass * accel)
+        # --- force balance, earth axes ---
+        t_vert = max(w_eff - lift_wing * cg + drag * sg + d_v, 0.0)
+        t_horiz_raw = ac.mass * accel + drag * cg + lift_wing * sg
         # [C22] In descent/deceleration the required forward force can go
         # NEGATIVE (the aircraft needs drag, not thrust). Left unclamped,
         # atan2(t_vert, negative) returns tilt -> 180 deg, i.e. the model flips
-        # the rotors around backwards. Observed on 199 rows of transition_in
-        # with tilt up to 180 deg. Clamp to an idle floor instead.
+        # the rotors around backwards. Clamp to an idle floor instead.
         t_idle = ac.idle_thrust_frac * max(drag, 0.0)
         t_horiz = max(t_horiz_raw, t_idle)
         thrust = math.hypot(t_vert, t_horiz)
@@ -961,26 +1010,27 @@ class EVTOLModel:
         return self.evaluate(alt, 0.0, 0.0, 0.0, 0.0, soc)["p_shaft"]
 
     def cruise_power_w(self, soc: float = 0.8) -> float:
-        """Cruise power for reserve sizing, on a SHAFT-energy basis.
-
-        This returns `p_shaft`, not `p_drawn`. The reserve is a statement about
-        how much flying is held back, and the part of this model that is
-        validated is the mechanical power -- momentum theory plus blade element,
-        checked against NASA 6TR-E. `p_drawn` adds the battery model on top: a
-        straight-line OCV curve and a constant internal resistance, neither
-        traced to cell data. Sizing the reserve through that made a regulatory
-        quantity depend on the crudest component in the stack, and inflated it
-        by about 13% while doing so.
-
-        Everything downstream is already a mechanical-energy counter -- the
-        simulator's SoC is `soc -= p_shaft*dt / usable_j` -- so this also makes
-        the reserve consistent with the quantity it is compared against.
-        """
+        """Level cruise SHAFT power at the design cruise point (reporting)."""
         return self.evaluate(self.ac.alt_cruise, self.ac.v_cruise,
                              0.0, 0.0, 0.0, soc)["p_shaft"]
 
+    def reserve_powers_w(self) -> tuple:
+        """(hover, cruise) BATTERY power for reserve sizing.
+
+        Drawn power, not shaft power: the simulation drains SoC with drawn
+        power (`soc -= p_drawn*dt/usable_j`), so the reserve must be sized in
+        the same currency or it buys less flying than it promises (shaft-based
+        sizing gave 17.6 min instead of 20). Evaluated at a state of charge
+        just above the floor, where reserve energy is actually spent; drawn
+        power varies by <0.2% over SoC 0.2-0.8 in this model."""
+        soc = self.bat.soc_floor + 0.1
+        p_c = self.evaluate(self.ac.alt_cruise, self.ac.v_cruise, 0.0, 0.0, 0.0, soc)["p_drawn"]
+        p_h = self.evaluate(0.0, 0.0, 0.0, 0.0, 0.0, soc)["p_drawn"]
+        return p_h, p_c
+
     def reserve_soc(self) -> float:
-        return self.bat.reserve_soc(self.hover_power_w(), self.cruise_power_w())
+        p_h, p_c = self.reserve_powers_w()
+        return self.bat.reserve_soc(p_h, p_c)
 
     def fly(self, distance_m: float, hold_s: float = 0.0,
             payload_kg: Optional[float] = None,

@@ -134,6 +134,7 @@ docs/FIGURE_STATUS.md
 docs/tikz/
 docs/tables/
 docs/proc/
+docs/proc_fix*/
 research/figures/data/
 research/figures/tikz_proc/
 research/sweeps/out/

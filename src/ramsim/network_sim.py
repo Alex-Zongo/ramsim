@@ -128,7 +128,9 @@ def _leg_powers(m) -> Tuple[float, float, float]:
     p_de = m.evaluate(ac.alt_cruise * 0.5, ac.v_descent,
                       -math.asin(min(ac.rod_wing / ac.v_descent, 0.5)),
                       0, -ac.rod_wing, PowerTable.SOC_REF)["p_drawn"]
-    return p_cl, p_de, m.cruise_power_w()
+    p_cr = m.evaluate(ac.alt_cruise, ac.v_cruise, 0.0, 0, 0.0,
+                      PowerTable.SOC_REF)["p_drawn"]     # battery power, like the others
+    return p_cl, p_de, p_cr
 
 
 # The vertical-segment geometry belongs to the AIRCRAFT; SimParams mirrors it so
@@ -937,8 +939,9 @@ class PowerTable:
                 vv = max(v, 0.3)
 
                 def _ev(roc):
-                    g = math.asin(min(roc / vv, 0.99))
-                    return model.evaluate(hh, vv, g, ac.accel_transition, roc, _soc_ref)
+                    # (v, roc) = horizontal and vertical speed, as flown below;
+                    # the trim derives the path angle from them (earth axes)
+                    return model.evaluate(hh, vv, 0.0, ac.accel_transition, roc, _soc_ref)
 
                 r = _ev(ac.roc_wing)
                 if not (r["power_saturated"] or r["thrust_saturated"]):
@@ -973,8 +976,7 @@ class PowerTable:
                 vv = float(v)
 
                 def _evc(roc):
-                    g = math.asin(min(roc / vv, 0.99))
-                    return model.evaluate(hh, vv, g, 0.0, roc, _soc_ref)
+                    return model.evaluate(hh, vv, 0.0, 0.0, roc, _soc_ref)
 
                 r = _evc(ac.roc_wing)
                 if not (r["power_saturated"] or r["thrust_saturated"]):

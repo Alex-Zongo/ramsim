@@ -16,7 +16,9 @@ from ramsim.network_sim import (NetworkSim, Phase, SimParams, load_leg_energy,
 from ramsim.networks import load_network
 
 
-def _sim_after(t_s, origin="THA", dest="M54", soc=0.90):
+# THA-MQY: a leg the calibrated pack can fly with the reserve held above the
+# floor (2026-12-07; THA-M54 no longer fits on the 198 kWh pack).
+def _sim_after(t_s, origin="THA", dest="MQY", soc=0.90):
     m = set_operational_altitude(build_joby())
     net = load_network("tn_vhatt_routed")
     sim = NetworkSim(m, SimParams(dt=4.0, record_tracks=False), seed=1, net=net)
