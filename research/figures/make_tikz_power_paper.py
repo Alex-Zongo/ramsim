@@ -15,11 +15,11 @@ simulation uses, shown the way a reader needs it.
       shaft power re-evaluated at each sample's state, with the flight phase
       shaded. (c) and (d) zoom on departure and arrival.
 
-Writes docs/tikz/fig_power_paper.tex: a standalone document with every
+Writes docs/proc_fix/tikz/fig_power_paper.tex (or $RAMSIM_TIKZ): a standalone document with every
 coordinate inline (no .dat reads), so it opens and edits in a TikZ editor.
 
     uv run python research/figures/make_tikz_power_paper.py [ORIG DEST]
-    cd docs/tikz && pdflatex fig_power_paper.tex
+    cd docs/proc_fix/tikz && pdflatex fig_power_paper.tex
 """
 from __future__ import annotations
 
@@ -40,7 +40,9 @@ from ramsim.network_sim import (NetworkSim, Phase, PowerTable,      # noqa: E402
 from ramsim.networks import load_network                            # noqa: E402
 from make_power_traces import power_at, segment_of                  # noqa: E402
 
-OUT = os.path.join(ROOT, "docs", "tikz", "fig_power_paper.tex")
+# docs/tikz holds the submitted figures; corrected-model output goes to docs/proc_fix
+OUT = os.path.join(os.environ.get("RAMSIM_TIKZ") or os.path.join(ROOT, "docs", "proc_fix", "tikz"),
+                   "fig_power_paper.tex")
 KT = 1.0 / 0.514444
 DT = 1.0                      # trace resolution; experiments use 4 s (energy compared below)
 

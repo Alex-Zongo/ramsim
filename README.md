@@ -1,6 +1,6 @@
 # ramsim
 
-A fast-time simulation of battery-electric eVTOL traffic for urban and regional
+A fast-time simulation of electric eVTOL traffic for urban and regional
 air mobility, in which separation, vertiport capacity and flight energy are
 decided together.
 
@@ -60,28 +60,67 @@ an aircraft that reaches its reserve while holding receives landing priority.
 Every delay and every unresolved conflict is attributed to the limit that
 caused it.
 
-## The SciTech paper: separation gained against throughput and reserve lost
+## The SciTech paper: terminal coordination, demand served, and arrival energy
+
+Zongo, Calderon Ochoa, Nguyen, Tran, Sun and Wei, *Energy-Coupled Assessment of
+Strategic and Tactical Deconfliction for Electric Regional Air Mobility*,
+AIAA SciTech 2027 (see [CITATION.cff](CITATION.cff)). Project page:
+[alexzongo.com/publication/regional-air-mobility-evtol-energy](https://alexzongo.com/publication/regional-air-mobility-evtol-energy).
+
+Using a ten-vertiport Tennessee network with point-to-point and structured-route
+airspace designs and a prospective increased-energy battery, the paper compares
+departure scheduling strategies that either assign arrival times from estimated
+vertiport capacity (capacity-derived ration-by-schedule, CD-RBS) or release
+flights based on current traffic and destination occupancy (state-based
+departure release, SDR, and its intersection-time-constrained variant, IER).
+Coordinated terminal arrival and departure procedures substantially reduce
+separation violations near vertiports. With capacity-based arrival times,
+however, this improvement comes with lower throughput and more arrivals below
+the required energy reserve. Releasing flights based on current traffic
+reduces airborne holding time and low-reserve arrivals but serves substantially
+less demand. Screening tactical maneuvers against the battery energy reserve
+has little effect on arrival reserves, so the energy consumed in terminal
+routing and holding must be planned before takeoff.
+
+[![Simplified reference (hatched) and coordinated terminal procedure (solid) at 130 flights/h: LoS pairs within and beyond 4 km of the nearest vertiport, demand served, and arrivals below reserve](https://alexzongo.com/images/ram-energy/fig_proc_tradeoff.png)](https://alexzongo.com/publication/regional-air-mobility-evtol-energy#results)
+
+*Simplified reference (hatched) and coordinated terminal procedure (solid) at
+130 flights/h, means over ten seeds. With the point-to-point design and CD-RBS,
+LoS pairs within 4 km fall from 127.6 per run to zero, demand served falls from
+74.2% to 63.3%, and arrivals below reserve rise from 0.1% to 2.7%.*
+
+| CD-RBS, 130 flights/h, coordinated procedure | Point-to-point | Structured routes |
+|---|---|---|
+| Demand served | 63.3% (SDR 27.5%) | 50.0% (SDR 32.2%) |
+| Holding per demand flight | 1.5 min (SDR 0.2) | 1.3 min (SDR 0.4) |
+| LoS pairs per run | 3.3 (SDR 0.4) | 9.4 (SDR 2.5) |
+| Arrivals below reserve | 2.7% (SDR 0.1%) | 2.9% (SDR 0.5%) |
+| Peak throughput, demand sweep | 81.8 flights/h at 90–130 offered | 78.1 flights/h at 90 offered |
 
 **[Interactive demo](https://alexzongo.com/demos/ram-terminal/)**: 90 minutes of
 simulated traffic at every vertiport, with and without the terminal procedure;
-select any vertiport to watch arrivals metered into slots, held, and released
-in sequence. Project page:
-[alexzongo.com/publication/regional-air-mobility-evtol-energy](https://alexzongo.com/publication/regional-air-mobility-evtol-energy).
-To regenerate it locally: `uv run python research/figures/make_procedure_animation.py`,
+select any vertiport to watch arrivals assigned holding positions, held, and
+released in sequence. To regenerate it locally:
+`RAMSIM_BATTERY_SCALE=1.5625 uv run python research/figures/make_procedure_animation.py`,
 then serve `research/docs/terminal_procedure_anim/` (e.g. `python -m http.server`).
 
-Zongo, Calderon Ochoa, Nguyen, Tran, Sun and Wei, *Energy-Coupled Assessment of
-Strategic and Tactical Deconfliction for Battery-Electric Regional Air
-Mobility* (see [CITATION.cff](CITATION.cff)). Paper configuration: ten Tennessee
-vertiports, point-to-point and structured-route designs (RZR–VXV variant),
-terminal procedure on, next-generation battery scenario (+30% pack energy at
-unchanged mass), right-of-way MVP, ten demand realizations.
+**Paper configuration.** Ten Tennessee vertiports; point-to-point (50 feasible
+ordered pairs) and structured-route designs (RZR–VXV variant, 33 pairs);
+coordinated terminal procedure on; right-of-way MVP; ten demand realizations
+(seeds 5–14). The aircraft is the calibrated Joby S4-class power model with
+the rotor force balance in earth axes (horizontal airspeed and vertical
+velocity, as the simulation flies them). The network experiments use a
+prospective battery with 450 Wh/kg cells at unchanged cell mass (usable energy
+168.3 → 263.0 kWh) with vehicle mass and maximum battery power unchanged. The
+energy reserve is 20 minutes of cruise, 49.7 kWh at the modeled cruise battery
+power of 149.0 kW, held above the 10% floor of usable energy: a reserve
+threshold of SoC 0.289.
 
 | | |
 |---|---|
 | What the procedure is | [docs/TERMINAL_PROCEDURE.md](docs/TERMINAL_PROCEDURE.md); schematic generator `research/figures/make_tikz_procedure_schematic.py` |
-| Every figure and table of the paper | generated into `docs/proc/` by `research/figures/build_proc_paper_figs.sh` (not committed) |
-| Numbers quoted in the paper | generated into `research/sweeps/out/scenario_seeds10_2026-12-05/` by `research/sweeps/run_scenario_seeds10.sh` (not committed) |
+| Every figure and table of the paper | generated into `docs/proc_fix/` by `research/figures/build_proc_paper_figs.sh` (not committed) |
+| Numbers quoted in the paper | generated into `research/sweeps/out/scenario_seeds10_2026-12-07/` by `research/sweeps/run_scenario_seeds10.sh` (not committed) |
 | Battery scenario and references | [docs/BATTERY_SCENARIO.md](docs/BATTERY_SCENARIO.md) |
 
 Reproduce (about 2 h on 10 cores, then seconds for the figures):
@@ -89,7 +128,7 @@ Reproduce (about 2 h on 10 cores, then seconds for the figures):
 ```bash
 uv sync
 research/sweeps/run_scenario_seeds10.sh        # every experiment, seeds 5-14
-research/figures/build_proc_paper_figs.sh       # figures and tables -> docs/proc/
+research/figures/build_proc_paper_figs.sh       # figures and tables -> docs/proc_fix/
 ```
 
 Watch it live (the paper configuration opens by default; toggle the
@@ -108,7 +147,7 @@ paper's other settings and the comparison case:
 | Variable | Effect |
 |---|---|
 | `RAMSIM_TERMINAL_PROC=0` | simplified terminal procedure (the paper's reference); `=1` forces the coordinated procedure on every network |
-| `RAMSIM_BATTERY_SCALE=1.30` | next-generation battery scenario (+30% pack energy at unchanged mass); unset = the calibrated Joby S4 pack |
+| `RAMSIM_BATTERY_SCALE=1.5625` | the paper's battery scenario (450 Wh/kg cells: pack energy ×1.5625 at unchanged mass, maximum power unchanged); unset = the calibrated Joby S4 pack |
 | `RAMSIM_NET_STR=tn_vhatt_routed_vxv` | structured-route design used in the paper, for the sweep scripts |
 
 `SimParams(terminal_procedure=True/False)` overrides all of these in code.
@@ -580,7 +619,7 @@ something to install.
   parameters entering the power model.
 - [docs/TERMINAL_PROCEDURE.md](docs/TERMINAL_PROCEDURE.md) — the terminal
   procedure: design, iterations, results; and
-  [docs/BATTERY_SCENARIO.md](docs/BATTERY_SCENARIO.md) — the next-generation
+  [docs/BATTERY_SCENARIO.md](docs/BATTERY_SCENARIO.md) — the 450 Wh/kg
   battery scenario used in the SciTech paper, with references.
 - [src/ramsim/vehicle/aero/ENVIRONMENT.md](src/ramsim/vehicle/aero/ENVIRONMENT.md) —
   the experimental 6DoF stack's aerodynamic record: OpenVSP setup, validation,
@@ -595,8 +634,12 @@ script that needs one prints the command that rebuilds it.
 **Point mass (what every network result uses).** Momentum-theory rotor power
 (induced, propulsive and profile terms) on a point-mass trajectory through
 vertical climb, transition, wing-borne climb, cruise, descent and vertical
-descent. It is calibrated to Joby's released performance: a drag scale of 1.091
-gives L/D 13.52 and the published 161 km range. It is fast enough to cost every
+descent. Wing lift, drag and rotor thrust are balanced in earth axes, the
+horizontal airspeed and vertical velocity the simulation flies. The drag scale
+of 1.091 (L/D 13.52) was calibrated to Joby's published range of about 161 km
+plus reserves; with the reserve used here (20 minutes of cruise above a 10%
+floor) the calibrated aircraft reaches 129 km from full charge, so the
+calibration sets the drag level rather than validating the reserve. It is fast enough to cost every
 flight in a day of traffic, and is altitude-aware (see `docs/VEHICLE_POWER_CONFIG.md`).
 
 **6DoF stack (experimental, under development; not yet in the traffic loop).**
@@ -700,8 +743,9 @@ continuous cruise-climb.
 **Tactical resolution is horizontal by default.** A vertical channel exists but
 is off: on NYC it did not pay for its energy at the current level structure.
 
-**The battery model is crude** — a linear OCV and a reserve rule. It is an
-energy counter, adequate for "did this leg fit" and not for state-of-charge
+**The battery model is crude** — a linear OCV, constant resistance, and a
+reserve of 20 minutes of cruise held above a 10% floor of usable energy;
+thermal behavior and aging are not modelled. It is an energy counter, adequate for "did this leg fit" and not for state-of-charge
 claims. Quote energy, not SoC.
 
 **Vertiport capacity is partly modelled.** Gates and chargers scale with their
@@ -716,7 +760,8 @@ or forecast demand is used.
 
 **Vehicle model.** The point mass that the network runs on is validated against
 NASA 6TR-E at D/q +0.2%, best-range speed +1.1%, block time −2.3%, and 32/32
-physics checks. But it overpredicts maximum speed by 15.6%, and its mission
+physics checks (these checks predate the 2026-12-07 earth-axis force balance,
+which leaves level flight unchanged and lowers climb and transition energy). But it overpredicts maximum speed by 15.6%, and its mission
 energy is 13% optimistic against NASA's published burn (`docs/ASSUMPTIONS.md`
 §7). It also under-counts conversion energy: the 6DoF stack puts the 25 km
 mission at 1.32 times its energy. Network energy results should be read as

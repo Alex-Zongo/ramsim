@@ -1,10 +1,14 @@
 # Terminal procedure (branch `terminal-procedures`, 2026-12-04; paper default 2026-12-05)
 
-**Status (2026-12-05).** The procedure is the SciTech paper's default model,
-run with the next-generation battery scenario (`RAMSIM_BATTERY_SCALE=1.30`)
-and the RZR–VXV structured variant (`RAMSIM_NET_STR=tn_vhatt_routed_vxv`):
-`research/sweeps/run_scenario_seeds10.sh` → `research/sweeps/out/scenario_seeds10_2026-12-05/`,
-figures `docs/proc/`, paired summary `research/sweeps/out/scenario_seeds10_2026-12-05/tradeoff.md`. Added that day:
+**Status (2026-12-07).** The procedure is the SciTech paper's default model,
+run with the 450 Wh/kg battery scenario (`RAMSIM_BATTERY_SCALE=1.5625`), the
+earth-axis force balance and the reserve of 20 min of cruise above the 10%
+floor, and the RZR–VXV structured variant (`RAMSIM_NET_STR=tn_vhatt_routed_vxv`):
+`research/sweeps/run_scenario_seeds10.sh` → `research/sweeps/out/scenario_seeds10_2026-12-07/`,
+figures `docs/proc_fix/`, paired summary `research/sweeps/out/scenario_seeds10_2026-12-07/tradeoff.md`.
+The result tables further down this file record the design iterations of
+2026-12-04/05 (earlier model and battery); the paper's numbers are in the
+2026-12-07 study. Added that day:
 departures whose course is blocked by their own vertiport's pattern turn back
 behind the pad (`SimParams.dep_behind_m`) instead of flying out until clear of
 the holding levels. Since 2026-12-06 the procedure is the simulator's default

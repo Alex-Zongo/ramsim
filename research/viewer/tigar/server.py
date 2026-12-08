@@ -213,10 +213,11 @@ async def ws(socket: WebSocket):
 
 @contextlib.asynccontextmanager
 async def lifespan(app):
-    # The SciTech paper's configuration: terminal procedure on, next-generation
-    # battery (+30% pack energy: 257.4 kWh), CD-RBS, 130 flights/h, seed 5.
+    # The SciTech paper's configuration: terminal procedure on, battery with
+    # 450 Wh/kg cells (pack energy x1.5625 at unchanged mass: 309.375 kWh),
+    # CD-RBS, 130 flights/h, seed 5.
     ENGINE.build(network="tn_vhatt", duration_h=3.0, demand_per_h=130.0, seed=5,
-                 terminal_procedure=True, battery_kwh=257.4)
+                 terminal_procedure=True, battery_kwh=309.375)
     ENGINE.start()
     print("\n  RAMSim situation display  ->  http://127.0.0.1:8700\n")
     yield

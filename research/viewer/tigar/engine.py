@@ -67,9 +67,11 @@ class Engine:
                 os.environ["RAMSIM_TERMINAL_PROC"] = "1"
             else:
                 os.environ["RAMSIM_TERMINAL_PROC"] = "0"
-            scale = round(cfg.battery_kwh / 198.0, 2) if cfg.vehicle == "joby" else 1.0
+            # not rounded to 2 decimals: 309.375 kWh is scale 1.5625 (the
+            # *_b156 tables), and 1.56 would fly a slightly different pack
+            scale = round(cfg.battery_kwh / 198.0, 4) if cfg.vehicle == "joby" else 1.0
             if abs(scale - 1.0) > 1e-9:
-                os.environ["RAMSIM_BATTERY_SCALE"] = f"{scale:.2f}"
+                os.environ["RAMSIM_BATTERY_SCALE"] = f"{scale:.6g}"
             else:
                 os.environ.pop("RAMSIM_BATTERY_SCALE", None)
             net = load_network(cfg.network)

@@ -140,22 +140,22 @@ details summary{cursor:pointer;font-weight:600}
 
 <section class="band"><div class="wrap">
   <h2>Effects of coordinated terminal arrivals and departures</h2>
-  <p>Simplified reference → coordinated terminal procedure, 130 flights/h, means over ten simulation seeds. The coordinated terminal procedure substantially reduced separation violations near vertiports across all evaluated strategic conflict-management strategies and both airspace designs. With capacity-derived ration-by-schedule (CD-RBS), this reduction came with lower throughput and more arrivals below the required energy reserve. State-based departure release (SDR) and its intersection-time-constrained variant (IER) produced less airborne holding and fewer arrivals below reserve, but served substantially less demand.</p>
+  <p>Simplified reference → coordinated terminal procedure, 130 flights/h, means over ten simulation seeds. Coordinated terminal arrivals and departures substantially reduce separation violations within 4 km of vertiports. This reduction occurs with all three strategic conflict-management strategies in both airspace designs. Its effects on demand served and arrival reserves, however, depend on the strategic method. With capacity-derived ration-by-schedule (CD-RBS), the improvement occurs alongside a reduction in demand served and an increase in arrivals below the required energy reserve. State-based departure release (SDR) and its intersection-time-constrained variant (IER) show much smaller changes, serving about 28% of requests with the point-to-point design and 32% with structured routes, with fewer than 1% of served arrivals below reserve.</p>
   <div class="scroll"><table>
     <thead><tr><th>Mean per run</th><th>P2P SDR</th><th>P2P IER</th><th>P2P CD-RBS</th><th>Str. SDR</th><th>Str. IER</th><th>Str. CD-RBS</th></tr></thead>
     <tbody>
-      <tr><td>Served [%]</td><td>28.4 → 28.2</td><td>28.4 → 28.0</td><td>86.0 → 75.6</td><td>34.2 → 32.2</td><td>34.9 → 32.4</td><td>70.9 → 67.0</td></tr>
-      <tr><td>Losses of separation</td><td>21.2 → 0.5</td><td>19.4 → 0.4</td><td>161.1 → 6.1</td><td>40.4 → 2.5</td><td>43.8 → 2.4</td><td>155.3 → 16.9</td></tr>
-      <tr><td>… within 4 km of a vertiport</td><td>21.1 → 0</td><td>19.2 → 0</td><td>156.2 → 0</td><td>37.5 → 0.1</td><td>39.8 → 0.1</td><td>135.7 → 0.7</td></tr>
-      <tr><td>Holding [min/flight]</td><td>0.0 → 0.2</td><td>0.0 → 0.2</td><td>1.4 → 3.0</td><td>0.2 → 0.4</td><td>0.2 → 0.4</td><td>2.0 → 2.6</td></tr>
-      <tr><td>Arrivals below reserve [%]</td><td>0.0 → 0.3</td><td>0.0 → 0.3</td><td>1.9 → 9.0</td><td>0.0 → 0.8</td><td>0.0 → 0.5</td><td>2.0 → 7.6</td></tr>
-      <tr><td>Flights reaching reserve while holding</td><td>0 → 0.2</td><td>0 → 0.3</td><td>6.9 → 38.2</td><td>0.1 → 0.6</td><td>0 → 0.4</td><td>6.8 → 27.1</td></tr>
-      <tr><td>FATO double-bookings</td><td>0 → 0</td><td>0 → 0</td><td>3.5 → 0</td><td>0 → 0</td><td>0 → 0</td><td>3.8 → 0</td></tr>
+      <tr><td>Served [%]</td><td>28.4 → 27.5</td><td>28.4 → 27.7</td><td>74.2 → 63.3</td><td>32.5 → 32.2</td><td>32.8 → 32.4</td><td>66.0 → 50.0</td></tr>
+      <tr><td>Losses of separation</td><td>21.1 → 0.4</td><td>19.3 → 0.5</td><td>129.0 → 3.3</td><td>35.7 → 2.5</td><td>35.2 → 2.4</td><td>129.6 → 9.4</td></tr>
+      <tr><td>… within 4 km of a vertiport</td><td>21.0 → 0</td><td>19.1 → 0</td><td>127.6 → 0</td><td>33.2 → 0.1</td><td>32.9 → 0.1</td><td>116.1 → 0.4</td></tr>
+      <tr><td>Holding [min/flight]</td><td>0.0 → 0.2</td><td>0.0 → 0.2</td><td>0.3 → 1.5</td><td>0.1 → 0.4</td><td>0.2 → 0.4</td><td>1.1 → 1.3</td></tr>
+      <tr><td>Arrivals below reserve [%]</td><td>0.0 → 0.1</td><td>0.0 → 0.2</td><td>0.1 → 2.7</td><td>0.0 → 0.5</td><td>0.0 → 0.4</td><td>0.5 → 2.9</td></tr>
+      <tr><td>Flights reaching reserve while holding</td><td>0 → 0.1</td><td>0 → 0.1</td><td>0 → 6.6</td><td>0 → 0.6</td><td>0 → 0.3</td><td>1.2 → 5.6</td></tr>
+      <tr><td>FATO double-bookings</td><td>0 → 0</td><td>0 → 0</td><td>0 → 0</td><td>0 → 0</td><td>0 → 0</td><td>0.2 → 0</td></tr>
     </tbody>
   </table></div>
-  <p class="foot" style="margin-top:12px">Under CD-RBS, most remaining LoS pairs occur 4–20 km from the nearest vertiport, where arrivals converge toward their terminal entry points. SDR: state-based departure release; IER: intersection ETA reservation (a variant of SDR); CD-RBS: capacity-derived ration-by-schedule.</p>
+  <p class="foot" style="margin-top:12px">Under CD-RBS, most remaining LoS pairs occur 4–20 km from the nearest vertiport, where traffic is still in cruise or descending toward terminal entry points. SDR: state-based departure release; IER: intersection ETA reservation (a variant of SDR); CD-RBS: capacity-derived ration-by-schedule.</p>
   <details class="foot" style="margin-top:14px"><summary>How this page was made</summary>
-    <p>Traffic recorded from the simulator by <code>research/figures/make_procedure_animation.py</code> in the <a href="https://github.com/Alex-Zongo/ramsim">ramsim repository</a> (Tennessee point-to-point network, 130 flights/h, 6 h, time step 4 s, right-of-way MVP tactical layer, next-generation battery, demand realization 5), sampled every 8 s from 2:00 to 3:30. The geometry is the simulation's own (pattern, slots, gates, protected area), and slot positions are computed from the same formula. Losses of separation are the simulation's intrusion events, shown for 45 s where they began. Table: ten demand realizations, reproduced by <code>research/sweeps/run_scenario_seeds10.sh</code>. P2P: point-to-point; Str.: structured routes.</p>
+    <p>Traffic recorded from the simulator by <code>research/figures/make_procedure_animation.py</code> in the <a href="https://github.com/Alex-Zongo/ramsim">ramsim repository</a> (Tennessee point-to-point network, 130 flights/h, 6 h, time step 4 s, right-of-way MVP tactical layer, prospective battery with 450 Wh/kg cells, demand realization 5), sampled every 8 s from 2:00 to 3:30. The geometry is the simulation's own (pattern, slots, gates, protected area), and slot positions are computed from the same formula. Losses of separation are the simulation's intrusion events, shown for 45 s where they began. Table: ten demand realizations, reproduced by <code>research/sweeps/run_scenario_seeds10.sh</code>. P2P: point-to-point; Str.: structured routes.</p>
   </details>
 </div></section>
 
